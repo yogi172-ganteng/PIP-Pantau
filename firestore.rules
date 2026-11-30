@@ -1,0 +1,197 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'yogirananto@gmail.com'
+          || request.auth.token.email == 'yogi172@admin.smk.belajar.id'
+        );
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userProfileData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (hasUserProfile()
+          && request.auth.token.email_verified == true
+          && userProfileData().role == 'admin');
+    }
+
+    function isKepalaSmk() {
+      return hasUserProfile() && userProfileData().role == 'kepala_smk';
+    }
+
+    function isWaliKelas() {
+      return hasUserProfile()
+        && userProfileData().role == 'wali_kelas'
+        && userProfileData().assignedClass is string
+        && userProfileData().assignedClass.size() >= 1;
+    }
+
+    function isWaliForClass(kelas) {
+      return isWaliKelas() && userProfileData().assignedClass == kelas;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'assignedClass', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'assignedClass', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['admin', 'kepala_smk', 'wali_kelas', 'pending']
+        && data.assignedClass is string && data.assignedClass.size() <= 40
+        && (data.role != 'wali_kelas' || data.assignedClass.size() >= 1)
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidTaruna(data) {
+      return data.keys().hasAll([
+          'nama', 'nisn', 'kelas', 'waliKelas', 'jurusan', 'tahap', 'nominal',
+          'rekeningAktif', 'noRekening', 'tanggalAktivasi',
+          'danaMasuk', 'tanggalDanaMasuk',
+          'danaDitarik', 'tanggalTarik', 'kanalPencairan',
+          'checkedDocs', 'catatan', 'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'nama', 'nisn', 'kelas', 'waliKelas', 'jurusan', 'tahap', 'nominal',
+          'rekeningAktif', 'noRekening', 'tanggalAktivasi',
+          'danaMasuk', 'tanggalDanaMasuk',
+          'danaDitarik', 'tanggalTarik', 'kanalPencairan',
+          'checkedDocs', 'catatan', 'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120
+        && data.nisn is string && data.nisn.size() == 10 && data.nisn.matches('^[0-9]{10}$')
+        && data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 40
+        && data.waliKelas is string && data.waliKelas.size() <= 120
+        && data.jurusan in ['Nautika Kapal Penangkapan Ikan', 'Teknika Kapal Niaga', 'Nautika Kapal Niaga']
+        && data.tahap is string && data.tahap.size() >= 4 && data.tahap.size() <= 16
+        && data.nominal is int && data.nominal >= 0 && data.nominal <= 50000000
+        && data.rekeningAktif is bool
+        && data.noRekening is string && data.noRekening.size() <= 40
+        && data.tanggalAktivasi is string && data.tanggalAktivasi.size() <= 20
+        && data.danaMasuk is bool
+        && data.tanggalDanaMasuk is string && data.tanggalDanaMasuk.size() <= 20
+        && data.danaDitarik is bool
+        && data.tanggalTarik is string && data.tanggalTarik.size() <= 20
+        && data.kanalPencairan is string && data.kanalPencairan.size() <= 60
+        && (!data.danaDitarik || data.danaMasuk)
+        && (!data.danaMasuk || data.rekeningAktif)
+        && data.checkedDocs is list && data.checkedDocs.size() <= 20
+        && (data.checkedDocs.size() == 0 || data.checkedDocs[0] is string)
+        && data.catatan is string && data.catatan.size() <= 1000
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 120
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'tarunaId', 'tarunaNama', 'kelas', 'action', 'summary',
+          'actorUid', 'actorName', 'actorRole', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'tarunaId', 'tarunaNama', 'kelas', 'action', 'summary',
+          'actorUid', 'actorName', 'actorRole', 'createdAt'
+        ])
+        && isValidId(data.tarunaId)
+        && data.tarunaNama is string && data.tarunaNama.size() >= 1 && data.tarunaNama.size() <= 120
+        && data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 40
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 60
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && data.actorUid is string && data.actorUid == request.auth.uid
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && data.actorRole in ['admin', 'wali_kelas']
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && (
+          (isBootstrappedAdmin() && request.auth.uid == userId && incoming().role == 'admin')
+          || (isSignedIn() && request.auth.token.email_verified == true && request.auth.uid == userId && incoming().role == 'pending' && incoming().assignedClass == '')
+          || (isAdmin() && incoming().role in ['kepala_smk', 'wali_kelas'])
+        );
+      allow update: if isValidId(userId)
+        && isAdmin()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'assignedClass', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin() && request.auth.uid != userId;
+    }
+
+    match /taruna/{tarunaId} {
+      allow get: if isValidId(tarunaId) && (isAdmin() || isKepalaSmk() || isWaliForClass(existing().kelas));
+      allow list: if isAdmin() || isKepalaSmk() || isWaliForClass(resource.data.kelas);
+      allow create: if isValidId(tarunaId)
+        && isAdmin()
+        && isValidTaruna(incoming())
+        && incoming().updatedByUid == request.auth.uid;
+      allow update: if isValidId(tarunaId)
+        && isValidTaruna(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && (
+          isAdmin()
+          || (
+            isWaliForClass(existing().kelas)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'rekeningAktif', 'noRekening', 'tanggalAktivasi',
+              'danaMasuk', 'tanggalDanaMasuk',
+              'danaDitarik', 'tanggalTarik', 'kanalPencairan',
+              'checkedDocs', 'catatan', 'updatedByUid', 'updatedByName', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(tarunaId) && isAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || isKepalaSmk() || isWaliForClass(existing().kelas));
+      allow list: if isAdmin() || isKepalaSmk() || isWaliForClass(resource.data.kelas);
+      allow create: if isValidId(logId)
+        && isValidAuditLog(incoming())
+        && (
+          (isAdmin() && incoming().actorRole == 'admin')
+          || (isWaliForClass(incoming().kelas) && incoming().actorRole == 'wali_kelas')
+        );
+      allow update, delete: if false;
+    }
+  }
+}

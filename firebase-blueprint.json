@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna dan penetapan peran RBAC pada Pantau PIP SMK Maritim Nusantara Kupang.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "kepala_smk", "wali_kelas", "pending"]
+        },
+        "assignedClass": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "assignedClass", "createdAt", "updatedAt"]
+    },
+    "Taruna": {
+      "title": "Taruna",
+      "description": "Data Taruna penerima PIP Tabungan SimPel BNI dan status 3 tahap penyaluran.",
+      "type": "object",
+      "properties": {
+        "nama": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nisn": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{10}$"
+        },
+        "kelas": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "waliKelas": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "jurusan": {
+          "type": "string",
+          "enum": [
+            "Nautika Kapal Penangkapan Ikan",
+            "Teknika Kapal Niaga",
+            "Nautika Kapal Niaga"
+          ]
+        },
+        "tahap": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "nominal": {
+          "type": "integer"
+        },
+        "rekeningAktif": {
+          "type": "boolean"
+        },
+        "noRekening": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "tanggalAktivasi": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "danaMasuk": {
+          "type": "boolean"
+        },
+        "tanggalDanaMasuk": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "danaDitarik": {
+          "type": "boolean"
+        },
+        "tanggalTarik": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "kanalPencairan": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "checkedDocs": {
+          "type": "array",
+          "description": "Daftar dokumen kelengkapan yang telah diverifikasi."
+        },
+        "catatan": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "nama",
+        "nisn",
+        "kelas",
+        "waliKelas",
+        "jurusan",
+        "tahap",
+        "nominal",
+        "rekeningAktif",
+        "noRekening",
+        "tanggalAktivasi",
+        "danaMasuk",
+        "tanggalDanaMasuk",
+        "danaDitarik",
+        "tanggalTarik",
+        "kanalPencairan",
+        "checkedDocs",
+        "catatan",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Catatan audit perubahan data Taruna yang bersifat append-only.",
+      "type": "object",
+      "properties": {
+        "tarunaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "tarunaNama": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kelas": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["admin", "wali_kelas"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "tarunaId",
+        "tarunaNama",
+        "kelas",
+        "action",
+        "summary",
+        "actorUid",
+        "actorName",
+        "actorRole",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil akun pengguna, peran RBAC, dan kelas binaan wali kelas."
+    },
+    "/taruna/{tarunaId}": {
+      "schema": { "$ref": "#/entities/Taruna" },
+      "description": "Daftar Taruna penerima PIP SimPel BNI dan status penyaluran 3 tahap."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Riwayat perubahan data Taruna (append-only, tidak dapat diubah atau dihapus)."
+    }
+  }
+}

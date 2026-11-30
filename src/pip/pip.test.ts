@@ -1,0 +1,242 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  applyStageToggle,
+  buildTarunaPayload,
+  canEditTarunaStatus,
+  canManageMasterData,
+  canReadTaruna,
+  enforceStageInvariants,
+  formatThousandDots,
+  isBootstrappedAdminEmail,
+  matchesTarunaSearch,
+  parseNominalInput,
+  validateTarunaInput,
+} from './schema';
+import { exportTarunaToCsv, parseCsvNominal, parseTarunaCsv } from './csv';
+import {
+  computeClassRecap,
+  computeJurusanDistribution,
+  computeKpiSummary,
+  computeRekeningChartData,
+  extractAvailableClasses,
+  extractClassOptions,
+} from './analytics';
+import { Taruna, UserProfile } from './types';
+
+function makeTaruna(overrides: Partial<Taruna> = {}): Taruna {
+  return {
+    id: 'taruna-1',
+    nama: 'Budi Pratama',
+    nisn: '0081234567',
+    kelas: 'XI NKPI 1',
+    waliKelas: 'Pak Yosep',
+    jurusan: 'Nautika Kapal Penangkapan Ikan',
+    tahap: '2026',
+    nominal: 1800000,
+    rekeningAktif: false,
+    noRekening: '',
+    tanggalAktivasi: '',
+    danaMasuk: false,
+    tanggalDanaMasuk: '',
+    danaDitarik: false,
+    tanggalTarik: '',
+    kanalPencairan: '',
+    checkedDocs: [],
+    catatan: '',
+    updatedByUid: 'admin-1',
+    updatedByName: 'Admin',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+test('isBootstrappedAdminEmail matches both configured admin emails', () => {
+  assert.equal(isBootstrappedAdminEmail('yogirananto@gmail.com'), true);
+  assert.equal(isBootstrappedAdminEmail('YOGI172@admin.smk.belajar.id'), true);
+  assert.equal(isBootstrappedAdminEmail('guru@smk.belajar.id'), false);
+});
+
+test('enforceStageInvariants and applyStageToggle preserve 3-stage hierarchy', () => {
+  assert.deepEqual(
+    enforceStageInvariants({ rekeningAktif: false, danaMasuk: false, danaDitarik: true }),
+    { rekeningAktif: true, danaMasuk: true, danaDitarik: true },
+  );
+  assert.deepEqual(
+    enforceStageInvariants({ rekeningAktif: false, danaMasuk: true, danaDitarik: false }),
+    { rekeningAktif: true, danaMasuk: true, danaDitarik: false },
+  );
+  assert.deepEqual(
+    applyStageToggle({ rekeningAktif: true, danaMasuk: true, danaDitarik: true }, 'rekeningAktif', false),
+    { rekeningAktif: false, danaMasuk: false, danaDitarik: false },
+  );
+  assert.deepEqual(
+    applyStageToggle({ rekeningAktif: true, danaMasuk: true, danaDitarik: true }, 'danaMasuk', false),
+    { rekeningAktif: true, danaMasuk: false, danaDitarik: false },
+  );
+});
+
+test('validateTarunaInput rejects invalid NISN and enforces limits', () => {
+  const errors = validateTarunaInput({
+    nama: 'Taruna Uji',
+    nisn: '12345',
+    kelas: 'XI TKN 1',
+    waliKelas: 'Ibu Maria',
+    jurusan: 'Teknika Kapal Niaga',
+    tahap: '2026',
+    nominal: 1800000,
+  });
+  assert.ok(errors.some((e) => e.includes('NISN')));
+
+  const payload = buildTarunaPayload(
+    {
+      nama: '  Taruna Uji  ',
+      nisn: '0089876543',
+      kelas: 'XI TKN 1',
+      waliKelas: 'Ibu Maria',
+      jurusan: 'Teknika Kapal Niaga',
+      tahap: '2026',
+      nominal: 1800000,
+      danaDitarik: true,
+    },
+    { uid: 'u1', displayName: 'Operator' },
+    undefined,
+    '2026-02-01T00:00:00.000Z',
+  );
+  assert.equal(payload.nama, 'Taruna Uji');
+  assert.equal(payload.rekeningAktif, true);
+  assert.equal(payload.danaMasuk, true);
+  assert.equal(payload.danaDitarik, true);
+
+  assert.equal(formatThousandDots(1800000), '1.800.000');
+  assert.equal(formatThousandDots(900000), '900.000');
+  assert.equal(formatThousandDots(0), '');
+  assert.equal(parseNominalInput('1.800.000'), 1800000);
+  assert.equal(parseNominalInput('Rp 900.000'), 900000);
+  assert.equal(parseNominalInput('999.999.999'), 50000000);
+  assert.equal(parseNominalInput(''), 0);
+
+  const floatErrors = validateTarunaInput({
+    nama: 'Taruna Float',
+    nisn: '0081234567',
+    kelas: 'XI TKN 1',
+    waliKelas: 'Ibu Maria',
+    jurusan: 'Teknika Kapal Niaga',
+    tahap: '2026',
+    nominal: 1800000.5,
+  });
+  assert.ok(floatErrors.some((e) => e.includes('bilangan bulat')));
+  assert.equal(parseCsvNominal('Rp 1.800.000,00'), 1800000);
+  assert.equal(parseCsvNominal('1800000.50'), 1800001);
+  assert.equal(parseCsvNominal('1,800,000'), 1800000);
+});
+
+test('matchesTarunaSearch hides NISN from table search matching', () => {
+  const taruna = makeTaruna({ nama: 'Rian Latu', nisn: '9998887776', kelas: 'XII NKN 1' });
+  assert.equal(matchesTarunaSearch(taruna, 'Rian'), true);
+  assert.equal(matchesTarunaSearch(taruna, 'XII NKN'), true);
+  assert.equal(matchesTarunaSearch(taruna, '9998887776'), false);
+});
+
+test('RBAC helpers enforce admin, kepala_smk read-only, and wali_kelas class scope', () => {
+  const tarunaA = makeTaruna({ kelas: 'XI NKPI 1' });
+  const tarunaB = makeTaruna({ kelas: 'XII TKN 1' });
+
+  const admin: UserProfile = {
+    uid: 'a1',
+    email: 'yogirananto@gmail.com',
+    displayName: 'Admin',
+    role: 'admin',
+    assignedClass: '',
+    createdAt: '',
+    updatedAt: '',
+  };
+  const kepala: UserProfile = { ...admin, uid: 'k1', role: 'kepala_smk' };
+  const wali: UserProfile = { ...admin, uid: 'w1', role: 'wali_kelas', assignedClass: 'XI NKPI 1' };
+
+  assert.equal(canManageMasterData(admin), true);
+  assert.equal(canManageMasterData(kepala), false);
+  assert.equal(canEditTarunaStatus(kepala, tarunaA), false);
+  assert.equal(canReadTaruna(kepala, tarunaB), true);
+  assert.equal(canEditTarunaStatus(wali, tarunaA), true);
+  assert.equal(canEditTarunaStatus(wali, tarunaB), false);
+  assert.equal(canReadTaruna(wali, tarunaB), false);
+});
+
+test('CSV parser and exporter handle valid rows, errors, and round-trip', () => {
+  const csv = [
+    'Nama,NISN,Kelas,Wali Kelas,Kompetensi Keahlian,Tahun Penyaluran,Nominal,Rekening Aktif,Dana Masuk,Dana Ditarik',
+    'Andi Putra,0081112223,XI NKPI 1,Pak Budi,Nautika Kapal Penangkapan Ikan,2026,1800000,Ya,Tidak,Ya',
+    'Salah NISN,123,XI NKPI 1,Pak Budi,Teknika Kapal Niaga,2026,1800000,Tidak,Tidak,Tidak',
+  ].join('\n');
+
+  const parsed = parseTarunaCsv(csv);
+  assert.equal(parsed.validRows.length, 1);
+  assert.equal(parsed.errors.length, 1);
+  assert.equal(parsed.validRows[0].danaMasuk, true);
+
+  const exported = exportTarunaToCsv([makeTaruna()]);
+  assert.ok(exported.includes('0081234567'));
+  assert.ok(exported.includes('Budi Pratama'));
+});
+
+test('analytics helpers compute KPI, Recharts datasets, and class recap accurately', () => {
+  const rows = [
+    makeTaruna({ id: '1', kelas: 'XI NKPI 1', rekeningAktif: true, danaMasuk: true, danaDitarik: true }),
+    makeTaruna({ id: '2', kelas: 'XI NKPI 1', rekeningAktif: true, danaMasuk: false, danaDitarik: false }),
+    makeTaruna({
+      id: '3',
+      kelas: 'XII TKN 1',
+      jurusan: 'Teknika Kapal Niaga',
+      rekeningAktif: false,
+      danaMasuk: false,
+      danaDitarik: false,
+    }),
+  ];
+
+  const kpi = computeKpiSummary(rows);
+  assert.equal(kpi.totalTaruna, 3);
+  assert.equal(kpi.rekeningAktifCount, 2);
+  assert.equal(kpi.belumAktifCount, 1);
+  assert.equal(kpi.danaMasukCount, 1);
+  assert.equal(kpi.danaDitarikCount, 1);
+
+  const rekChart = computeRekeningChartData(rows);
+  assert.equal(rekChart[0].value, 2);
+  assert.equal(rekChart[1].value, 1);
+
+  const jurusanChart = computeJurusanDistribution(rows);
+  assert.equal(jurusanChart.length, 3);
+  assert.equal(jurusanChart[0].total, 2);
+  assert.equal(jurusanChart[0].fill, '#EAB308');
+  assert.equal(jurusanChart[1].total, 1);
+  assert.equal(jurusanChart[1].fill, '#DC2626');
+  assert.equal(jurusanChart[2].fill, '#2563EB');
+
+  const classRecap = computeClassRecap(rows);
+  assert.equal(classRecap.length, 2);
+  assert.equal(classRecap[0].kelas, 'XI NKPI 1');
+  assert.equal(classRecap[0].persenSelesai, 50);
+
+  const classes = extractAvailableClasses([
+    makeTaruna({ kelas: 'XII TKN 2' }),
+    makeTaruna({ kelas: ' XI NKPI 1 ' }),
+    makeTaruna({ kelas: 'XI NKPI 1' }),
+    makeTaruna({ kelas: 'X NKN 10' }),
+    makeTaruna({ kelas: 'X NKN 2' }),
+    makeTaruna({ kelas: '   ' }),
+  ]);
+  assert.deepEqual(classes, ['X NKN 2', 'X NKN 10', 'XI NKPI 1', 'XII TKN 2']);
+
+  const classOptions = extractClassOptions([
+    makeTaruna({ kelas: 'X NKPI', waliKelas: 'Fanli Adoe' }),
+    makeTaruna({ kelas: 'X NKPI', waliKelas: 'Fanli Adoe' }),
+    makeTaruna({ kelas: 'X NKPI', waliKelas: '' }),
+    makeTaruna({ kelas: 'XI TKN 1', waliKelas: '' }),
+  ]);
+  assert.deepEqual(classOptions, [
+    { kelas: 'X NKPI', waliKelas: 'Fanli Adoe' },
+    { kelas: 'XI TKN 1', waliKelas: '' },
+  ]);
+});
