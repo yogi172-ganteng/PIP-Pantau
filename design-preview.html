@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview 5 Arah Desain UI</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #E9E6DF; color: #16242B; font-family: 'Segoe UI', sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+  .intro h1 { margin: 0 0 6px; font-size: 22px; }
+  .intro p { margin: 0; color: #4A5A63; font-size: 14px; line-height: 1.5; max-width: 70ch; }
+  .theme { display: flex; flex-direction: column; gap: 8px; }
+  .theme-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .theme-head h2 { margin: 0; font-size: 16px; }
+  .theme-head p { margin: 0; font-size: 12px; color: #4A5A63; }
+  .mock {
+    background: var(--bg); color: var(--ink); font-family: var(--font); font-size: var(--base);
+    border-radius: 14px; overflow: hidden; border: 1px solid rgba(0,0,0,.1);
+    box-shadow: var(--mock-shadow, none);
+  }
+  .mock-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; background: var(--nav-bg); color: var(--nav-ink); border-bottom: 1px solid var(--nav-line, transparent); }
+  .brand { font-weight: 700; font-size: .95em; white-space: nowrap; }
+  .nav { display: flex; gap: 16px; font-size: .8em; flex-wrap: wrap; }
+  .nav span { opacity: .75; }
+  .nav span.active { opacity: 1; font-weight: 700; border-bottom: 2px solid var(--accent); padding-bottom: 2px; }
+  .mock-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .mock-title { margin: 0; font-size: calc(var(--base) * 1.35); font-weight: 700; }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; box-shadow: var(--card-shadow, none); }
+  .kpi-label { font-size: .72em; color: var(--muted); }
+  .kpi-value { font-size: calc(var(--base) * var(--kpi-scale, 1.5)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; min-width: 420px; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--card-shadow, none); }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: .9em; }
+  th { color: var(--muted); font-weight: 600; font-size: .75em; text-transform: var(--th-transform, none); letter-spacing: var(--th-spacing, 0); background: var(--thead, transparent); }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .72em; font-weight: 700; background: var(--badge-bg); color: var(--badge-ink); }
+  .form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .form-row label { font-size: .78em; color: var(--muted); width: 100%; margin-bottom: -4px; }
+  .form-row input { padding: 8px 10px; border: 1px solid var(--line); border-radius: calc(var(--radius) * .7); font: inherit; background: var(--surface); color: var(--ink); }
+  .form-row button { padding: 8px 16px; border: 0; border-radius: calc(var(--radius) * .7); background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: .88em; font-family: inherit; }
+
+  /* 1. Maritime Console */
+  .t1 { --bg:#F7F6F2; --surface:#fff; --ink:#16242B; --muted:#5A6A72; --line:#E5E2DC;
+        --nav-bg:#0F3542; --nav-ink:#F8FAFC; --accent:#EA580C; --accent-ink:#fff;
+        --badge-bg:#FEF3C7; --badge-ink:#92400E; --radius:10px; --base:16px;
+        --font:'Plus Jakarta Sans','Segoe UI',sans-serif; --thead:#FAF9F6; --kpi-scale:1.5; }
+
+  /* 2. Clean Data Console */
+  .t2 { --bg:#fff; --surface:#fff; --ink:#111827; --muted:#6B7280; --line:#E5E7EB;
+        --nav-bg:#fff; --nav-ink:#111827; --nav-line:#E5E7EB; --accent:#2563EB; --accent-ink:#fff;
+        --badge-bg:#EEF2FF; --badge-ink:#3730A3; --radius:6px; --base:15px;
+        --font:Inter,'Segoe UI',sans-serif; --thead:#F9FAFB; --th-transform:uppercase; --th-spacing:.05em;
+        --kpi-scale:1.45; }
+
+  /* 3. Soft Cards */
+  .t3 { --bg:#FFF9F3; --surface:#fff; --ink:#3D2C29; --muted:#8A7A74; --line:#F1E4D8;
+        --nav-bg:#F6E7D9; --nav-ink:#3D2C29; --accent:#F97316; --accent-ink:#fff;
+        --badge-bg:#DCFCE7; --badge-ink:#166534; --radius:18px; --base:16px;
+        --font:'Nunito Sans','Segoe UI',sans-serif; --thead:transparent; --kpi-scale:1.55;
+        --card-shadow:0 6px 18px rgba(120,80,50,.08); --mock-shadow:0 10px 30px rgba(120,80,50,.10); }
+
+  /* 4. Accessible Large */
+  .t4 { --bg:#fff; --surface:#fff; --ink:#0B1B22; --muted:#37474F; --line:#B0BEC5;
+        --nav-bg:#003B4A; --nav-ink:#fff; --accent:#B45309; --accent-ink:#fff;
+        --badge-bg:#FEF3C7; --badge-ink:#7C2D12; --radius:8px; --base:18px;
+        --font:'Atkinson Hyperlegible','Segoe UI',sans-serif; --thead:#ECEFF1; --kpi-scale:1.35; }
+  .t4 th, .t4 td { padding: 12px; }
+
+  /* 5. Dashboard-first */
+  .t5 { --bg:#F8FAFC; --surface:#fff; --ink:#0F172A; --muted:#64748B; --line:#E2E8F0;
+        --nav-bg:#0F172A; --nav-ink:#fff; --accent:#0284C7; --accent-ink:#fff;
+        --badge-bg:#E0F2FE; --badge-ink:#075985; --radius:12px; --base:16px;
+        --font:Inter,'Segoe UI',sans-serif; --thead:#F8FAFC; --kpi-scale:2; }
+  .t5 .kpi { border-top: 3px solid var(--accent); }
+
+  @media (max-width: 520px) {
+    body { padding: 12px; }
+    .kpis { grid-template-columns: 1fr; }
+    .nav { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <h1>Perbandingan 5 Arah Desain UI</h1>
+    <p>Halaman statis untuk pratinjau gaya. Setiap blok memakai konten contoh yang sama (KPI, tabel taruna, form tanggal) dengan karakter visual berbeda. Pilih satu arah, lalu saya terapkan ke seluruh aplikasi.</p>
+  </div>
+
+  <!-- 1 -->
+  <section class="theme">
+    <div class="theme-head">
+      <h2>1. Maritime Console</h2>
+      <p>Plus Jakarta Sans · body 16 · judul 22 · radius 10 · teal + oranye</p>
+    </div>
+    <div class="mock t1">
+      <div class="mock-top">
+        <span class="brand">⚓ Pantau PIP</span>
+        <div class="nav"><span class="active">Rekap</span><span>Data Taruna</span><span>Rekap Kelas</span><span>Audit</span></div>
+      </div>
+      <div class="mock-body">
+        <h3 class="mock-title">Rekap &amp; Grafik Penyaluran</h3>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label">Taruna Terdata</div><div class="kpi-value">76</div></div>
+          <div class="kpi"><div class="kpi-label">Rekening Aktif</div><div class="kpi-value">32</div></div>
+          <div class="kpi"><div class="kpi-label">Dana Masuk</div><div class="kpi-value">32</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama Taruna</th><th>Kelas</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Abia Laamou</td><td>X NKPI</td><td><span class="badge">Dana Masuk</span></td></tr>
+              <tr><td>Aditiyan Pratama Putra</td><td>XI TKN</td><td><span class="badge">Rekening Aktif</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <form class="form-row" onsubmit="return false">
+          <label>Tanggal dana masuk</label>
+          <input type="date" />
+          <button type="submit">Terapkan</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="theme">
+    <div class="theme-head">
+      <h2>2. Clean Data Console</h2>
+      <p>Inter · body 15 · judul 20 · radius 6 · netral + biru · tabel padat</p>
+    </div>
+    <div class="mock t2">
+      <div class="mock-top">
+        <span class="brand">Pantau PIP</span>
+        <div class="nav"><span class="active">Rekap</span><span>Data Taruna</span><span>Rekap Kelas</span><span>Audit</span></div>
+      </div>
+      <div class="mock-body">
+        <h3 class="mock-title">Rekap &amp; Grafik Penyaluran</h3>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label">Taruna Terdata</div><div class="kpi-value">76</div></div>
+          <div class="kpi"><div class="kpi-label">Rekening Aktif</div><div class="kpi-value">32</div></div>
+          <div class="kpi"><div class="kpi-label">Dana Masuk</div><div class="kpi-value">32</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama Taruna</th><th>Kelas</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Abia Laamou</td><td>X NKPI</td><td><span class="badge">Dana Masuk</span></td></tr>
+              <tr><td>Aditiyan Pratama Putra</td><td>XI TKN</td><td><span class="badge">Rekening Aktif</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <form class="form-row" onsubmit="return false">
+          <label>Tanggal dana masuk</label>
+          <input type="date" />
+          <button type="submit">Terapkan</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="theme">
+    <div class="theme-head">
+      <h2>3. Soft Cards / Warm Minimal</h2>
+      <p>Nunito Sans · body 16 · judul 22 · radius 18 · kartu hangat + bayangan lembut</p>
+    </div>
+    <div class="mock t3">
+      <div class="mock-top">
+        <span class="brand">⚓ Pantau PIP</span>
+        <div class="nav"><span class="active">Rekap</span><span>Data Taruna</span><span>Rekap Kelas</span><span>Audit</span></div>
+      </div>
+      <div class="mock-body">
+        <h3 class="mock-title">Rekap &amp; Grafik Penyaluran</h3>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label">Taruna Terdata</div><div class="kpi-value">76</div></div>
+          <div class="kpi"><div class="kpi-label">Rekening Aktif</div><div class="kpi-value">32</div></div>
+          <div class="kpi"><div class="kpi-label">Dana Masuk</div><div class="kpi-value">32</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama Taruna</th><th>Kelas</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Abia Laamou</td><td>X NKPI</td><td><span class="badge">Dana Masuk</span></td></tr>
+              <tr><td>Aditiyan Pratama Putra</td><td>XI TKN</td><td><span class="badge">Rekening Aktif</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <form class="form-row" onsubmit="return false">
+          <label>Tanggal dana masuk</label>
+          <input type="date" />
+          <button type="submit">Terapkan</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="theme">
+    <div class="theme-head">
+      <h2>4. Accessible Large</h2>
+      <p>Atkinson Hyperlegible · body 18 · target sentuh besar · kontras tinggi</p>
+    </div>
+    <div class="mock t4">
+      <div class="mock-top">
+        <span class="brand">⚓ Pantau PIP</span>
+        <div class="nav"><span class="active">Rekap</span><span>Data Taruna</span><span>Rekap Kelas</span><span>Audit</span></div>
+      </div>
+      <div class="mock-body">
+        <h3 class="mock-title">Rekap &amp; Grafik Penyaluran</h3>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label">Taruna Terdata</div><div class="kpi-value">76</div></div>
+          <div class="kpi"><div class="kpi-label">Rekening Aktif</div><div class="kpi-value">32</div></div>
+          <div class="kpi"><div class="kpi-label">Dana Masuk</div><div class="kpi-value">32</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama Taruna</th><th>Kelas</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Abia Laamou</td><td>X NKPI</td><td><span class="badge">Dana Masuk</span></td></tr>
+              <tr><td>Aditiyan Pratama Putra</td><td>XI TKN</td><td><span class="badge">Rekening Aktif</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <form class="form-row" onsubmit="return false">
+          <label>Tanggal dana masuk</label>
+          <input type="date" />
+          <button type="submit">Terapkan</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="theme">
+    <div class="theme-head">
+      <h2>5. Dashboard-first Analytics</h2>
+      <p>Inter · body 16 · angka KPI 32 · aksen per tahap · kartu bergaris atas</p>
+    </div>
+    <div class="mock t5">
+      <div class="mock-top">
+        <span class="brand">⚓ Pantau PIP</span>
+        <div class="nav"><span class="active">Rekap</span><span>Data Taruna</span><span>Rekap Kelas</span><span>Audit</span></div>
+      </div>
+      <div class="mock-body">
+        <h3 class="mock-title">Rekap &amp; Grafik Penyaluran</h3>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label">Taruna Terdata</div><div class="kpi-value">76</div></div>
+          <div class="kpi"><div class="kpi-label">Rekening Aktif</div><div class="kpi-value">32</div></div>
+          <div class="kpi"><div class="kpi-label">Dana Masuk</div><div class="kpi-value">32</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama Taruna</th><th>Kelas</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Abia Laamou</td><td>X NKPI</td><td><span class="badge">Dana Masuk</span></td></tr>
+              <tr><td>Aditiyan Pratama Putra</td><td>XI TKN</td><td><span class="badge">Rekening Aktif</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <form class="form-row" onsubmit="return false">
+          <label>Tanggal dana masuk</label>
+          <input type="date" />
+          <button type="submit">Terapkan</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
