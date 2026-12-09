@@ -113,26 +113,18 @@ export function AuthGate() {
     <div className="min-h-screen bg-[#F7F6F2] flex items-center justify-center p-4 sm:p-8">
       <div className="w-full max-w-5xl bg-white border border-[#E5E2DC] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Neo-Campus Maritime Overview Panel */}
-        <aside className="order-2 lg:order-1 lg:col-span-5 bg-[#0F3542] text-[#F8FAFC] p-7 sm:p-10 flex flex-col justify-center gap-6">
+        <aside className="order-2 lg:order-1 lg:col-span-5 bg-[#FAF9F6] text-[#16242B] p-7 sm:p-10 flex flex-col justify-center gap-6">
           <div className="space-y-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#EA580C] flex items-center justify-center text-white shrink-0">
                 <Anchor className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-base font-semibold text-white">Pantau PIP</p>
-                <p className="text-xs text-[#A9C4CD]">{SCHOOL_NAME}</p>
+                <p className="text-base font-semibold text-[#16242B]">Pantau PIP</p>
+                <p className="text-xs text-[#5A6A72]">{SCHOOL_NAME}</p>
               </div>
             </div>
 
-            <div className="space-y-3 pt-1">
-              <h1 className="text-2xl sm:text-3xl font-bold text-white leading-snug [text-wrap:balance]">
-                Pemantauan Penyaluran Dana PIP
-              </h1>
-              <p className="text-sm text-[#B7CFD6] leading-relaxed">
-                Pantau progres pencairan Program Indonesia Pintar Taruna {SCHOOL_NAME}.
-              </p>
-            </div>
           </div>
         </aside>
 
@@ -140,13 +132,10 @@ export function AuthGate() {
         <main className="order-1 lg:order-2 lg:col-span-7 p-7 sm:p-12 flex flex-col justify-center">
           <div className="max-w-md w-full mx-auto space-y-6">
             <div className="space-y-1.5">
-              <p className="text-sm font-medium text-[#B8420A]">Pantau PIP · {SCHOOL_NAME}</p>
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#16242B]">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#16242B]">
                 Selamat Datang
-              </h2>
-              <p className="text-sm leading-relaxed text-[#5A6A72]">
-                Masuk untuk mengakses data penyaluran PIP {SCHOOL_NAME}.
-              </p>
+              </h1>
+              <p className="text-sm leading-relaxed text-[#5A6A72]">Silakan masuk.</p>
             </div>
 
             {isLocked && (

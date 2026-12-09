@@ -11,7 +11,6 @@ interface LockStatus {
 }
 
 let cachedAdmin: SupabaseClient | null = null;
-let cachedRpc: SupabaseClient | null = null;
 
 function createServiceClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -27,12 +26,6 @@ function createServiceClient(): SupabaseClient {
 function getAdminClient(): SupabaseClient {
   cachedAdmin ??= createServiceClient();
   return cachedAdmin;
-}
-
-// Client terpisah: setelah signIn, client auth memakai token user, bukan service key.
-function getRpcClient(): SupabaseClient {
-  cachedRpc ??= createServiceClient();
-  return cachedRpc;
 }
 
 function toLockStatus(row: unknown): LockStatus {
@@ -71,7 +64,7 @@ export async function handleLoginStatus(req: ApiRequest, res: ApiResponse): Prom
     return;
   }
   try {
-    const { data, error } = await getRpcClient().rpc('pip_login_status', { p_email: email });
+    const { data, error } = await getAdminClient().rpc('pip_login_status', { p_email: email });
     if (error) throw error;
     const status = toLockStatus(data);
     res.status(status.locked ? 423 : 200).json(status);
@@ -90,7 +83,7 @@ export async function handleLogin(req: ApiRequest, res: ApiResponse): Promise<vo
     return;
   }
   try {
-    const rpc = getRpcClient();
+    const rpc = getAdminClient();
     const before = await rpc.rpc('pip_login_status', { p_email: email });
     if (before.error) throw before.error;
     const status = toLockStatus(before.data);
@@ -99,7 +92,8 @@ export async function handleLogin(req: ApiRequest, res: ApiResponse): Promise<vo
       return;
     }
 
-    const { data, error } = await getAdminClient().auth.signInWithPassword({ email, password });
+    // Sign-in menempelkan token pengguna ke client — pakai client sekali pakai agar client service bersama tetap bersih.
+    const { data, error } = await createServiceClient().auth.signInWithPassword({ email, password });
     if (error || !data.session) {
       const authError = error as { code?: string; message?: string } | null;
       const code = String(authError?.code ?? '');
@@ -154,7 +148,7 @@ export async function handleCreateStaff(req: ApiRequest, res: ApiResponse): Prom
     typeof body.assignedClass === 'string' ? body.assignedClass.trim().slice(0, 40) : '';
 
   if (!email || password.length < 6 || !displayName || !role) {
-    res.status(400).json({ error: 'Data staf tidak lengkap atau kata sandi kurang dari 8 karakter.' });
+    res.status(400).json({ error: 'Data staf tidak lengkap atau kata sandi kurang dari 6 karakter.' });
     return;
   }
   if (role === 'wali_kelas' && !assignedClass) {

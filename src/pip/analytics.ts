@@ -1,4 +1,4 @@
-import { ClassRecapItem, KpiSummary, Taruna } from './types';
+import { JURUSAN_OPTIONS, KpiSummary, Taruna } from './types';
 
 export function computeKpiSummary(list: Taruna[]): KpiSummary {
   const totalTaruna = list.length;
@@ -76,40 +76,42 @@ export function computeDanaTertundaBuckets(list: Taruna[], now = new Date()): Ag
   return buckets;
 }
 
-export function computeClassRecap(list: Taruna[]): ClassRecapItem[] {
-  const map = new Map<string, Taruna[]>();
+export interface KompetensiRecapItem {
+  kompetensi: string;
+  totalTaruna: number;
+  belumAktivasi: number;
+  danaMasukBelumTarik: number;
+  sudahTarik: number;
+  nominalSudahTarik: number;
+}
+
+/** Ringkasan penyaluran per kompetensi keahlian, urut mengikuti JURUSAN_OPTIONS. */
+export function computeKompetensiRecap(list: Taruna[]): KompetensiRecapItem[] {
+  const groups = new Map<string, Taruna[]>();
   for (const item of list) {
-    const key = item.kelas || 'Tanpa Kelas';
-    const arr = map.get(key) ?? [];
+    const key = item.jurusan || '-';
+    const arr = groups.get(key) ?? [];
     arr.push(item);
-    map.set(key, arr);
+    groups.set(key, arr);
   }
 
-  return Array.from(map.entries())
-    .map(([kelas, items]) => {
-      const totalTaruna = items.length;
-      const rekeningAktif = items.filter((i) => i.rekeningAktif).length;
-      const danaMasuk = items.filter((i) => i.danaMasuk).length;
-      const danaDitarik = items.filter((i) => i.danaDitarik).length;
-      const totalNominal = items.reduce((sum, i) => sum + (i.nominal || 0), 0);
-      const wali = items.find((i) => i.waliKelas.trim().length > 0)?.waliKelas || '-';
-      const jurusan = items[0]?.jurusan || '-';
-      const persenSelesai =
-        totalTaruna === 0 ? 0 : Math.round((danaDitarik / totalTaruna) * 100);
+  const order = (name: string) => {
+    const idx = (JURUSAN_OPTIONS as readonly string[]).indexOf(name);
+    return idx === -1 ? JURUSAN_OPTIONS.length : idx;
+  };
 
-      return {
-        kelas,
-        waliKelas: wali,
-        jurusan,
-        totalTaruna,
-        rekeningAktif,
-        danaMasuk,
-        danaDitarik,
-        totalNominal,
-        persenSelesai,
-      };
-    })
-    .sort((a, b) => a.kelas.localeCompare(b.kelas, 'id'));
+  return Array.from(groups.entries())
+    .sort(([a], [b]) => order(a) - order(b) || a.localeCompare(b, 'id'))
+    .map(([kompetensi, items]) => ({
+      kompetensi,
+      totalTaruna: items.length,
+      belumAktivasi: items.filter((i) => !i.rekeningAktif).length,
+      danaMasukBelumTarik: items.filter((i) => i.danaMasuk && !i.danaDitarik).length,
+      sudahTarik: items.filter((i) => i.danaDitarik).length,
+      nominalSudahTarik: items
+        .filter((i) => i.danaDitarik)
+        .reduce((sum, i) => sum + (i.nominal || 0), 0),
+    }));
 }
 
 export interface ClassOption {

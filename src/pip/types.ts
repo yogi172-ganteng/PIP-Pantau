@@ -11,10 +11,8 @@ export type NavSection = 'rekap' | 'taruna' | 'audit' | 'staf';
 
 export const SCHOOL_NAME = 'SMK Maritim Nusantara Kupang';
 
-export const BOOTSTRAPPED_ADMIN_EMAILS = [
-  'yogirananto@gmail.com',
-  'yogi172@admin.smk.belajar.id',
-] as const;
+// Kosongkan setelah akun di bawah sudah ter-bootstrap menjadi admin di tabel users.
+export const BOOTSTRAPPED_ADMIN_EMAILS = ['yogirananto@gmail.com'] as const;
 
 export const JURUSAN_OPTIONS: readonly JurusanName[] = [
   'Nautika Kapal Penangkapan Ikan',
@@ -139,14 +137,4 @@ export interface KpiSummary {
   persenPenarikan: number;
 }
 
-export interface ClassRecapItem {
-  kelas: string;
-  waliKelas: string;
-  jurusan: string;
-  totalTaruna: number;
-  rekeningAktif: number;
-  danaMasuk: number;
-  danaDitarik: number;
-  totalNominal: number;
-  persenSelesai: number;
-}
+

@@ -21,29 +21,50 @@ export interface CsvParseResult {
   errors: CsvImportRowError[];
 }
 
-function splitCsvLine(line: string, delimiter: string): string[] {
-  const result: string[] = [];
+function parseCsvRecords(text: string, delimiter: string): string[][] {
+  const records: string[][] = [];
+  let record: string[] = [];
   let current = '';
   let inQuotes = false;
 
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i += 1;
+  const pushCell = () => {
+    record.push(current.trim());
+    current = '';
+  };
+  const pushRecord = () => {
+    pushCell();
+    records.push(record);
+    record = [];
+  };
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
       } else {
-        inQuotes = !inQuotes;
+        current += ch;
       }
-    } else if (ch === delimiter && !inQuotes) {
-      result.push(current.trim());
-      current = '';
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      pushCell();
+    } else if (ch === '\n') {
+      pushRecord();
+    } else if (ch === '\r') {
+      if (text[i + 1] === '\n') i += 1;
+      pushRecord();
     } else {
       current += ch;
     }
   }
-  result.push(current.trim());
-  return result;
+  if (current.length > 0 || record.length > 0) pushRecord();
+  return records;
 }
 
 function parseBooleanCell(raw: string | undefined): boolean {
@@ -94,25 +115,24 @@ export function findDuplicateNisns(nisns: string[]): string[] {
 }
 
 export function parseTarunaCsv(csvText: string): CsvParseResult {
-  const lines = csvText
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '\n')
-    .split('\n')
-    .filter((line) => line.trim().length > 0);
+  const firstLineEnd = csvText.indexOf('\n');
+  const headerLine = (firstLineEnd >= 0 ? csvText.slice(0, firstLineEnd) : csvText).replace(/\r$/, '');
+  const commaCount = (headerLine.match(/,/g) || []).length;
+  const semicolonCount = (headerLine.match(/;/g) || []).length;
+  const delimiter = semicolonCount > commaCount ? ';' : ',';
 
-  if (lines.length < 2) {
+  const records = parseCsvRecords(csvText, delimiter).filter(
+    (record) => !(record.length === 1 && record[0] === ''),
+  );
+
+  if (records.length < 2) {
     return {
       validRows: [],
       errors: [{ line: 1, message: 'CSV harus memiliki baris header dan minimal 1 baris data.' }],
     };
   }
 
-  const headerLine = lines[0];
-  const commaCount = (headerLine.match(/,/g) || []).length;
-  const semicolonCount = (headerLine.match(/;/g) || []).length;
-  const delimiter = semicolonCount > commaCount ? ';' : ',';
-
-  const rawHeaders = splitCsvLine(headerLine, delimiter).map(normalizeHeader);
+  const rawHeaders = records[0].map(normalizeHeader);
   const colIndex = (aliases: string[]): number =>
     rawHeaders.findIndex((h) => aliases.includes(h));
 
@@ -148,9 +168,9 @@ export function parseTarunaCsv(csvText: string): CsvParseResult {
   const validRows: TarunaFormInput[] = [];
   const errors: CsvImportRowError[] = [];
 
-  for (let rowIdx = 1; rowIdx < lines.length; rowIdx += 1) {
+  for (let rowIdx = 1; rowIdx < records.length; rowIdx += 1) {
     const lineNumber = rowIdx + 1;
-    const cells = splitCsvLine(lines[rowIdx], delimiter);
+    const cells = records[rowIdx];
     const getCell = (idx: number) => (idx >= 0 && idx < cells.length ? cells[idx] : '');
 
     const nominalParsed = idxNominal >= 0 ? parseCsvNominal(getCell(idxNominal)) : DEFAULT_NOMINAL_PIP;

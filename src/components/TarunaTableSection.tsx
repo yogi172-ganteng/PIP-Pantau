@@ -131,12 +131,19 @@ export function TarunaTableSection({
     <section aria-labelledby="heading-tabel-taruna" className="bg-white border border-[#E5E2DC] rounded-xl">
       {/* Header & Filter Controls */}
       <div className="p-5 border-b border-[#E5E2DC] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 id="heading-tabel-taruna" className="text-lg font-semibold text-[#16242B]">
-            Daftar Taruna Penerima PIP
-          </h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <h1 id="heading-tabel-taruna" className="text-lg font-semibold text-[#16242B]">
+              Daftar Taruna Penerima PIP
+            </h1>
+            <span role="status" aria-atomic="true" className="text-xs font-mono tabular-nums whitespace-nowrap text-[#5A6A72]">
+              {rows.length === allTaruna.length
+                ? `${allTaruna.length} taruna`
+                : `Menampilkan ${rows.length} dari ${allTaruna.length} taruna`}
+            </span>
+          </div>
 
-          <div className="flex items-center gap-2 text-xs text-[#5A6A72]">
+          <div className="flex items-baseline gap-2 text-xs text-[#5A6A72]">
             <label htmlFor="page-size-select" className="whitespace-nowrap">
               Baris per halaman:
             </label>
@@ -579,7 +586,7 @@ export function TarunaTableSection({
       {rows.length > 0 && (
         <div className="px-5 py-4 border-t border-[#E5E2DC] flex flex-wrap items-center justify-between gap-3 text-xs text-[#5A6A72]">
           <span className="font-mono tabular-nums">
-            Halaman {safePage} dari {totalPages} ({rows.length} data)
+            Halaman {safePage} dari {totalPages}
           </span>
           <div className="flex items-center gap-1.5">
             <button

@@ -15,8 +15,8 @@ import {
 } from './schema';
 import { exportTarunaToCsv, findDuplicateNisns, parseCsvNominal, parseTarunaCsv } from './csv';
 import {
-  computeClassRecap,
   computeDanaTertundaBuckets,
+  computeKompetensiRecap,
   computeKpiSummary,
   extractAvailableClasses,
   extractClassOptions,
@@ -51,9 +51,10 @@ function makeTaruna(overrides: Partial<Taruna> = {}): Taruna {
   };
 }
 
-test('isBootstrappedAdminEmail matches both configured admin emails', () => {
+test('isBootstrappedAdminEmail matches only the not-yet-bootstrapped admin email', () => {
   assert.equal(isBootstrappedAdminEmail('yogirananto@gmail.com'), true);
-  assert.equal(isBootstrappedAdminEmail('YOGI172@admin.smk.belajar.id'), true);
+  // Sudah ada sebagai admin di tabel users — tidak perlu bootstrap lagi.
+  assert.equal(isBootstrappedAdminEmail('YOGI172@admin.smk.belajar.id'), false);
   assert.equal(isBootstrappedAdminEmail('guru@smk.belajar.id'), false);
 });
 
@@ -236,6 +237,18 @@ test('nomor rekening terisi tidak mengaktifkan status rekening saat impor CSV', 
   assert.equal(payload.danaDitarik, false);
 });
 
+test('parseTarunaCsv reads quoted fields containing newlines', () => {
+  const csv = [
+    'Nama,NISN,Kelas,Catatan',
+    'Budi Pratama,0081234567,XI NKPI 1,"baris satu',
+    'baris dua"',
+  ].join('\n');
+  const result = parseTarunaCsv(csv);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.validRows.length, 1);
+  assert.equal(result.validRows[0].catatan, 'baris satu\nbaris dua');
+});
+
 test('findDuplicateNisns reports each repeated NISN once and ignores blanks', () => {
   assert.deepEqual(
     findDuplicateNisns(['0081112223', ' 0081112223 ', '0089990001', '', '0089990001']),
@@ -244,7 +257,62 @@ test('findDuplicateNisns reports each repeated NISN once and ignores blanks', ()
   assert.deepEqual(findDuplicateNisns(['0081112223', '0089990001']), []);
 });
 
-test('analytics helpers compute KPI and class recap accurately', () => {
+test('computeKompetensiRecap menghitung kolom per kompetensi keahlian', () => {
+  const rows = [
+    makeTaruna({
+      jurusan: 'Teknika Kapal Niaga',
+      rekeningAktif: true,
+      danaMasuk: true,
+      danaDitarik: true,
+      nominal: 1800000,
+    }),
+    makeTaruna({
+      id: 'x2',
+      jurusan: 'Teknika Kapal Niaga',
+      rekeningAktif: true,
+      danaMasuk: true,
+      danaDitarik: false,
+      nominal: 1800000,
+    }),
+    makeTaruna({
+      id: 'x3',
+      jurusan: 'Teknika Kapal Niaga',
+      rekeningAktif: false,
+      danaMasuk: false,
+      danaDitarik: false,
+      nominal: 1800000,
+    }),
+    makeTaruna({
+      id: 'x4',
+      jurusan: 'Nautika Kapal Niaga',
+      rekeningAktif: false,
+      danaMasuk: false,
+      danaDitarik: false,
+      nominal: 1800000,
+    }),
+  ];
+
+  assert.deepEqual(computeKompetensiRecap(rows), [
+    {
+      kompetensi: 'Teknika Kapal Niaga',
+      totalTaruna: 3,
+      belumAktivasi: 1,
+      danaMasukBelumTarik: 1,
+      sudahTarik: 1,
+      nominalSudahTarik: 1800000,
+    },
+    {
+      kompetensi: 'Nautika Kapal Niaga',
+      totalTaruna: 1,
+      belumAktivasi: 1,
+      danaMasukBelumTarik: 0,
+      sudahTarik: 0,
+      nominalSudahTarik: 0,
+    },
+  ]);
+});
+
+test('analytics helpers compute KPI accurately', () => {
   const rows = [
     makeTaruna({ id: '1', kelas: 'XI NKPI 1', rekeningAktif: true, danaMasuk: true, danaDitarik: true }),
     makeTaruna({ id: '2', kelas: 'XI NKPI 1', rekeningAktif: true, danaMasuk: false, danaDitarik: false }),
@@ -264,11 +332,6 @@ test('analytics helpers compute KPI and class recap accurately', () => {
   assert.equal(kpi.belumAktifCount, 1);
   assert.equal(kpi.danaMasukCount, 1);
   assert.equal(kpi.danaDitarikCount, 1);
-
-  const classRecap = computeClassRecap(rows);
-  assert.equal(classRecap.length, 2);
-  assert.equal(classRecap[0].kelas, 'XI NKPI 1');
-  assert.equal(classRecap[0].persenSelesai, 50);
 
   const classes = extractAvailableClasses([
     makeTaruna({ kelas: 'XII TKN 2' }),

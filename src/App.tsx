@@ -5,6 +5,7 @@ import { handleDataError, isSupabaseConfigured, OperationType, supabase } from '
 import { AuthGate, PendingAccessView } from './components/AuthGate';
 import { AuditLogSection } from './components/AuditLogSection';
 import { DanaTertundaAging } from './components/DanaTertundaAging';
+import { KompetensiRecapSection } from './components/KompetensiRecapSection';
 import { SidebarShell } from './components/SidebarShell';
 import { TarunaDetailDrawer } from './components/TarunaDetailDrawer';
 import { TarunaKpiAndFlow } from './components/TarunaKpiAndFlow';
@@ -15,7 +16,7 @@ import {
 } from './components/TarunaModals';
 import { TarunaTableSection } from './components/TarunaTableSection';
 import { UsersManagementModal } from './components/UsersManagementModal';
-import { computeKpiSummary, extractClassOptions } from './pip/analytics';
+import { computeKompetensiRecap, computeKpiSummary, extractClassOptions } from './pip/analytics';
 import { exportTarunaToCsv, findDuplicateNisns } from './pip/csv';
 import {
   buildTarunaPayload,
@@ -125,7 +126,7 @@ export default function App() {
       if (insertError) throw insertError;
       setProfile(newProfile);
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = error instanceof Error ? error.message : JSON.stringify(error);
       console.error('Gagal memuat profil:', detail);
       setProfileError(detail.slice(0, 300));
     } finally {
@@ -161,7 +162,12 @@ export default function App() {
     let active = true;
 
     const fetchTaruna = async () => {
-      let req = supabase.from('taruna').select('*');
+      // Kepala sekolah tidak menerima NISN (disembunyikan di UI).
+      const columns =
+        profile.role === 'kepala_smk'
+          ? 'id,nama,kelas,waliKelas,jurusan,tahap,nominal,rekeningAktif,noRekening,tanggalAktivasi,danaMasuk,tanggalDanaMasuk,danaDitarik,tanggalTarik,kanalPencairan,checkedDocs,catatan,updatedByUid,updatedByName,createdAt,updatedAt'
+          : '*';
+      let req = supabase.from('taruna').select(columns);
       if (profile.role === 'wali_kelas') {
         req = req.eq('kelas', profile.assignedClass);
       } else {
@@ -171,7 +177,7 @@ export default function App() {
       if (error) throw error;
       if (active) {
         setTarunaList(
-          (data as Taruna[]).sort((a, b) => a.nama.localeCompare(b.nama, 'id')),
+          (data as unknown as Taruna[]).sort((a, b) => a.nama.localeCompare(b.nama, 'id')),
         );
       }
     };
@@ -179,7 +185,7 @@ export default function App() {
     const fetchAudit = async () => {
       let req = supabase.from('auditLogs').select('*');
       if (profile.role === 'wali_kelas') {
-        req = req.eq('kelas', profile.assignedClass).limit(100);
+        req = req.eq('kelas', profile.assignedClass).order('createdAt', { ascending: false }).limit(100);
       } else {
         req = req.order('createdAt', { ascending: false }).limit(100);
       }
@@ -210,29 +216,27 @@ export default function App() {
       void fetchUsers().catch((error) => handleDataError(error, OperationType.LIST, 'users'));
     }
 
+    // Rentetan event (mis. hapus massal) digabung menjadi satu refetch.
+    let refetchTimer: number | undefined;
+    const scheduleRefetch = () => {
+      window.clearTimeout(refetchTimer);
+      refetchTimer = window.setTimeout(() => {
+        void fetchTaruna().catch(() => undefined);
+        void fetchAudit().catch(() => undefined);
+        if (profile.role === 'admin') void fetchUsers().catch(() => undefined);
+      }, 500);
+    };
+
     const channel = supabase
       .channel(`pip-${profile.uid}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'taruna' },
-        () => void fetchTaruna().catch(() => undefined),
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'auditLogs' },
-        () => void fetchAudit().catch(() => undefined),
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'users' },
-        () => {
-          if (profile.role === 'admin') void fetchUsers().catch(() => undefined);
-        },
-      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'taruna' }, scheduleRefetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'auditLogs' }, scheduleRefetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, scheduleRefetch)
       .subscribe();
 
     return () => {
       active = false;
+      window.clearTimeout(refetchTimer);
       void supabase.removeChannel(channel);
     };
   }, [authUser, profile]);
@@ -249,6 +253,7 @@ export default function App() {
   }, [tarunaList, jurusanFilter, kelasFilter, tahunFilter, stageFilter, searchQuery]);
 
   const kpi = useMemo(() => computeKpiSummary(tarunaList), [tarunaList]);
+  const kompetensiRecap = useMemo(() => computeKompetensiRecap(tarunaList), [tarunaList]);
   const classOptions = useMemo(() => extractClassOptions(tarunaList), [tarunaList]);
 
   const selectedTaruna = useMemo(
@@ -278,7 +283,8 @@ export default function App() {
       });
       if (error) throw error;
     } catch (error) {
-      handleDataError(error, OperationType.CREATE, 'auditLogs');
+      // Audit bersifat best-effort: kegagalannya tidak boleh menggagalkan data yang sudah tersimpan.
+      console.error('Gagal menulis audit log:', error);
     }
   }
 
@@ -315,7 +321,8 @@ export default function App() {
           : 'Tidak ada taruna aktif rekening yang belum menerima dana masuk.',
       );
     } catch (error) {
-      handleDataError(error, OperationType.UPDATE, 'taruna');
+      const detail = error instanceof Error ? error.message : 'Terjadi kesalahan.';
+      showToast('error', `Gagal menerapkan tanggal dana masuk: ${detail}`);
     }
   }
 
@@ -471,6 +478,9 @@ export default function App() {
     });
 
     try {
+      // Kelompokkan id berdasarkan hasil akhir tahapnya (paling banyak 2 kelompok),
+      // lalu satu update per kelompok — bukan satu per baris.
+      const groups = new Map<string, string[]>();
       for (const id of ids) {
         const target = tarunaList.find((t) => t.id === id);
         if (!target) continue;
@@ -479,16 +489,23 @@ export default function App() {
           danaMasuk: target.danaMasuk || stages.danaMasuk,
           danaDitarik: target.danaDitarik || stages.danaDitarik,
         });
+        const key = `${merged.rekeningAktif}|${merged.danaMasuk}|${merged.danaDitarik}`;
+        groups.set(key, [...(groups.get(key) ?? []), id]);
+      }
+      for (const [key, groupIds] of groups) {
+        const [rekeningAktif, danaMasuk, danaDitarik] = key.split('|').map((v) => v === 'true');
         const { error } = await supabase
           .from('taruna')
           .update({
-            ...merged,
+            rekeningAktif,
+            danaMasuk,
+            danaDitarik,
             ...(stage === 'danaDitarik' && tanggalTarik ? { tanggalTarik } : {}),
             updatedByUid: profile.uid,
             updatedByName: profile.displayName.slice(0, 120),
             updatedAt: nowIso,
           })
-          .eq('id', id);
+          .in('id', groupIds);
         if (error) throw error;
       }
       await writeAuditEntry(
@@ -500,7 +517,8 @@ export default function App() {
       );
       showToast('success', `${ids.length} data Taruna berhasil diperbarui secara kolektif.`);
     } catch (error) {
-      handleDataError(error, OperationType.UPDATE, 'taruna');
+      const detail = error instanceof Error ? error.message : 'Terjadi kesalahan.';
+      showToast('error', `Gagal memperbarui data secara kolektif: ${detail}`);
     }
   }
 
@@ -696,6 +714,8 @@ export default function App() {
               canManage={profile.role === 'admin'}
               onApplyGlobalDate={handleApplyGlobalDanaMasukDate}
             />
+
+            <KompetensiRecapSection items={kompetensiRecap} />
           </>
         )}
 
