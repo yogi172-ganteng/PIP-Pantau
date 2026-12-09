@@ -238,7 +238,31 @@ export function SidebarShell({
                 {profile.role === 'wali_kelas' && profile.assignedClass ? ` · ${profile.assignedClass}` : ''}
               </p>
             </div>
-            <div className="p-4 mt-auto">
+            <div className="p-4 mt-auto space-y-2">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenImportModal();
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-[#E2EEF2] bg-white/10 hover:bg-white/15 rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Impor CSV
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onExportCsv();
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-[#E2EEF2] bg-white/10 hover:bg-white/15 rounded-lg transition-colors whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Ekspor CSV
+              </button>
               <button
                 type="button"
                 onClick={onSignOut}
@@ -276,11 +300,10 @@ export function SidebarShell({
             <button
               type="button"
               onClick={onExportCsv}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#16242B] bg-white border border-[#D8D4CC] hover:bg-[#F7F6F2] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#16242B] bg-white border border-[#D8D4CC] hover:bg-[#F7F6F2] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Ekspor CSV</span>
-              <span className="sm:hidden">CSV</span>
+              Ekspor CSV
             </button>
 
             {isAdmin && (
