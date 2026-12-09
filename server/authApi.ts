@@ -51,6 +51,19 @@ function invalidEmail(res: ApiResponse): void {
   res.status(400).json({ error: 'Format email tidak valid.' });
 }
 
+export function resolveCallerAdmin(
+  profileRole: string | null | undefined,
+  normalizedEmail: string | null,
+  verified: boolean,
+): boolean {
+  return (
+    profileRole === 'admin' ||
+    (verified &&
+      normalizedEmail !== null &&
+      (BOOTSTRAPPED_ADMIN_EMAILS as readonly string[]).includes(normalizedEmail))
+  );
+}
+
 function serverError(res: ApiResponse, error: unknown): void {
   console.error('Auth API error:', error);
   res.status(500).json({ error: 'Layanan autentikasi sedang tidak tersedia.' });
@@ -171,9 +184,7 @@ export async function handleCreateStaff(req: ApiRequest, res: ApiResponse): Prom
       .select('role')
       .eq('uid', callerData.user.id)
       .maybeSingle();
-    const isAdmin =
-      callerProfile?.role === 'admin' ||
-      (verified && callerEmail !== null && (BOOTSTRAPPED_ADMIN_EMAILS as readonly string[]).includes(callerEmail));
+    const isAdmin = resolveCallerAdmin(callerProfile?.role, callerEmail, verified);
     if (!isAdmin) {
       res.status(403).json({ error: 'Hanya Admin PIP yang dapat membuat akun staf.' });
       return;

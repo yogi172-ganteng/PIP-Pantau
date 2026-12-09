@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import { Check, Save, Trash2, X } from 'lucide-react';
 import {
   applyStageToggle,
@@ -37,12 +38,18 @@ export function TarunaDetailDrawer({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const formForIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!taruna) {
+      formForIdRef.current = null;
       setForm(null);
       setErrorMsg('');
       return;
     }
+    // Hanya isi ulang form saat baris berubah — refetch realtime tidak boleh menghapus ketikan.
+    if (formForIdRef.current === taruna.id) return;
+    formForIdRef.current = taruna.id;
     setForm({
       nama: taruna.nama,
       nisn: taruna.nisn,
@@ -64,6 +71,10 @@ export function TarunaDetailDrawer({
     });
     setErrorMsg('');
   }, [taruna]);
+
+  const dialogRef = useRef<HTMLElement>(null);
+  // Di xl panel ini statis (bukan modal) — jangan kunci Tab, cukup Escape + fokus awal.
+  useDialogFocus(dialogRef, Boolean(taruna && form), onClose, { trap: false });
 
   if (!taruna || !form) return null;
 
@@ -115,6 +126,7 @@ export function TarunaDetailDrawer({
       <aside
         role="dialog"
         aria-modal="true"
+        ref={dialogRef}
         aria-labelledby="drawer-taruna-title"
         className="relative z-10 w-full max-w-xl bg-white h-full overflow-y-auto border-l border-[#E5E2DC] flex flex-col xl:max-w-none xl:h-auto xl:border xl:border-[#E5E2DC] xl:rounded-xl xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)]"
       >

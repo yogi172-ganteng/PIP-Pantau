@@ -43,6 +43,18 @@ interface ToastState {
   message: string;
 }
 
+type TarunaRowWithNisn = Taruna & {
+  taruna_nisn?: { nisn?: string } | { nisn?: string }[] | null;
+};
+
+/** NISN tinggal di tabel taruna_nisn; ratakan ke field Taruna.nisn (kepala sekolah: kosong). */
+function flattenTarunaRow(row: TarunaRowWithNisn): Taruna {
+  const embed = Array.isArray(row.taruna_nisn) ? row.taruna_nisn[0] : row.taruna_nisn;
+  const rest: TarunaRowWithNisn = { ...row };
+  delete rest.taruna_nisn;
+  return { ...rest, nisn: embed?.nisn ?? '' };
+}
+
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -166,7 +178,7 @@ export default function App() {
       const columns =
         profile.role === 'kepala_smk'
           ? 'id,nama,kelas,waliKelas,jurusan,tahap,nominal,rekeningAktif,noRekening,tanggalAktivasi,danaMasuk,tanggalDanaMasuk,danaDitarik,tanggalTarik,kanalPencairan,checkedDocs,catatan,updatedByUid,updatedByName,createdAt,updatedAt'
-          : '*';
+          : '*,taruna_nisn(nisn)';
       let req = supabase.from('taruna').select(columns);
       if (profile.role === 'wali_kelas') {
         req = req.eq('kelas', profile.assignedClass);
@@ -177,7 +189,9 @@ export default function App() {
       if (error) throw error;
       if (active) {
         setTarunaList(
-          (data as unknown as Taruna[]).sort((a, b) => a.nama.localeCompare(b.nama, 'id')),
+          (data as unknown as TarunaRowWithNisn[])
+            .map(flattenTarunaRow)
+            .sort((a, b) => a.nama.localeCompare(b.nama, 'id')),
         );
       }
     };
@@ -336,9 +350,15 @@ export default function App() {
       uid: profile.uid,
       displayName: profile.displayName,
     });
+    const { nisn, ...tarunaPayload } = payload;
     try {
-      const { data, error } = await supabase.from('taruna').insert(payload).select('id').single();
+      const { data, error } = await supabase.from('taruna').insert(tarunaPayload).select('id').single();
       if (error) throw error;
+      const nisnInsert = await supabase.from('taruna_nisn').insert({ tarunaId: data.id, nisn });
+      if (nisnInsert.error) {
+        await supabase.from('taruna').delete().eq('id', data.id);
+        throw nisnInsert.error;
+      }
       await writeAuditEntry(
         data.id,
         payload.nama,
@@ -362,7 +382,7 @@ export default function App() {
       }
 
       const { data: existing, error: lookupError } = await supabase
-        .from('taruna')
+        .from('taruna_nisn')
         .select('nisn')
         .in('nisn', nisns);
       if (lookupError) throw lookupError;
@@ -373,14 +393,26 @@ export default function App() {
         );
       }
 
-      const payloads = rows.map((item) =>
-        buildTarunaPayload(item, {
+      const payloads = rows.map((item) => ({
+        ...buildTarunaPayload(item, {
           uid: profile.uid,
           displayName: profile.displayName,
         }),
-      );
-      const { error } = await supabase.from('taruna').insert(payloads);
+        id: crypto.randomUUID(),
+      }));
+      const tarunaInserts = payloads.map(({ nisn: _nisn, ...rest }) => rest);
+      const { error } = await supabase.from('taruna').insert(tarunaInserts);
       if (error) throw error;
+      const nisnInsert = await supabase
+        .from('taruna_nisn')
+        .insert(payloads.map((p) => ({ tarunaId: p.id, nisn: p.nisn })));
+      if (nisnInsert.error) {
+        await supabase
+          .from('taruna')
+          .delete()
+          .in('id', payloads.map((p) => p.id));
+        throw nisnInsert.error;
+      }
       await writeAuditEntry(
         'batch-import',
         `${rows.length} Taruna`,
@@ -390,7 +422,8 @@ export default function App() {
       );
       showToast('success', `${rows.length} data Taruna berhasil diimpor.`);
     } catch (error) {
-      handleDataError(error, OperationType.WRITE, 'taruna');
+      const detail = error instanceof Error ? error.message : 'Terjadi kesalahan.';
+      showToast('error', `Gagal mengimpor CSV: ${detail}`);
     }
   }
 
@@ -412,8 +445,11 @@ export default function App() {
           existing.createdAt,
           nowIso,
         );
-        const { error } = await supabase.from('taruna').update(payload).eq('id', tarunaId);
+        const { nisn, ...tarunaPayload } = payload;
+        const { error } = await supabase.from('taruna').update(tarunaPayload).eq('id', tarunaId);
         if (error) throw error;
+        const nisnUpdate = await supabase.from('taruna_nisn').update({ nisn }).eq('tarunaId', tarunaId);
+        if (nisnUpdate.error) throw nisnUpdate.error;
         await writeAuditEntry(
           tarunaId,
           payload.nama,
@@ -556,7 +592,8 @@ export default function App() {
         showToast('success', `${deleteTarget.ids.length} data Taruna dihapus.`);
       }
     } catch (error) {
-      handleDataError(error, OperationType.DELETE, 'taruna');
+      const detail = error instanceof Error ? error.message : 'Terjadi kesalahan.';
+      showToast('error', `Gagal menghapus data: ${detail}`);
     }
   }
 

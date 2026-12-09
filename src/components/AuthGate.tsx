@@ -30,7 +30,7 @@ export function AuthGate() {
       setLockSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [lockSeconds]);
+  }, [lockSeconds > 0]);
 
   async function checkLockStatus(targetEmail: string): Promise<LockStatusResponse | null> {
     const trimmed = targetEmail.trim().toLowerCase();
@@ -56,6 +56,7 @@ export function AuthGate() {
 
   async function handleEmailSignIn(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setErrorMsg('');
 
     const normalizedEmail = email.trim().toLowerCase();

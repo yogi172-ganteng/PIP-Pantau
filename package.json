@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit && eslint .",
-    "test": "tsx --test src/pip/pip.test.ts server/loginLockout.test.ts"
+    "test": "tsx --test src/pip/pip.test.ts server/loginLockout.test.ts server/authApi.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

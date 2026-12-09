@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -94,6 +94,11 @@ export function TarunaTableSection({
     const start = (safePage - 1) * pageSize;
     return rows.slice(start, start + pageSize);
   }, [rows, safePage, pageSize]);
+
+  // Pilihan massal tidak boleh bertahan melewati perubahan filter (barisnya tak terlihat lagi).
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [searchQuery, jurusanFilter, kelasFilter, stageFilter, tahunFilter]);
 
   const visibleRowIds = useMemo(() => paginatedRows.map((r) => r.id), [paginatedRows]);
   const allVisibleSelected =

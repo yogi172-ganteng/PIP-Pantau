@@ -62,7 +62,9 @@ export function computeDanaTertundaBuckets(list: Taruna[], now = new Date()): Ag
   for (const item of list) {
     if (!item.danaMasuk || item.danaDitarik) continue;
     const raw = String(item.tanggalDanaMasuk ?? '').trim();
-    const timestamp = raw ? new Date(raw).getTime() : Number.NaN;
+    // Tanggal polos ditafsir lokal agar umur dana tidak meleset di batas hari.
+    const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00` : raw;
+    const timestamp = raw ? new Date(parsedDate).getTime() : Number.NaN;
     if (!raw || !Number.isFinite(timestamp)) {
       buckets[3].count += 1;
       continue;

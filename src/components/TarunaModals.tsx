@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import { AlertCircle, CheckCircle2, FileSpreadsheet, Plus, Trash2, Upload, X } from 'lucide-react';
 import { CSV_TEMPLATE_SAMPLE, CsvParseResult, parseTarunaCsv } from '../pip/csv';
 import { formatThousandDots, parseNominalInput, validateTarunaInput } from '../pip/schema';
@@ -27,6 +28,8 @@ export function AddTarunaModal({
   const [nominal, setNominal] = useState(DEFAULT_NOMINAL_PIP);
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open, onClose);
 
   if (!open) return null;
 
@@ -71,6 +74,7 @@ export function AddTarunaModal({
       <div
         role="dialog"
         aria-modal="true"
+        ref={dialogRef}
         aria-labelledby="add-taruna-title"
         className="relative z-10 w-full max-w-lg bg-white border border-[#E5E2DC] rounded-2xl overflow-hidden"
       >
@@ -240,6 +244,8 @@ export function ImportCsvModal({
   const [csvText, setCsvText] = useState('');
   const [parsed, setParsed] = useState<CsvParseResult | null>(null);
   const [importing, setImporting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open, onClose);
 
   if (!open) return null;
 
@@ -255,6 +261,13 @@ export function ImportCsvModal({
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setParsed({
+        validRows: [],
+        errors: [{ line: 1, message: 'Ukuran berkas melebihi 2MB. Perkecil berkas lalu coba lagi.' }],
+      });
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       handleParse(String(reader.result ?? ''));
@@ -281,6 +294,7 @@ export function ImportCsvModal({
       <div
         role="dialog"
         aria-modal="true"
+        ref={dialogRef}
         aria-labelledby="import-csv-title"
         className="relative z-10 w-full max-w-2xl bg-white border border-[#E5E2DC] rounded-2xl overflow-hidden max-h-[90vh] flex flex-col"
       >
@@ -390,6 +404,8 @@ export function ConfirmDeleteModal({
   onConfirm: () => Promise<void>;
 }) {
   const [deleting, setDeleting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open, onCancel);
 
   if (!open) return null;
 
@@ -409,6 +425,7 @@ export function ConfirmDeleteModal({
       <div
         role="dialog"
         aria-modal="true"
+        ref={dialogRef}
         aria-labelledby="confirm-delete-title"
         className="relative z-10 max-w-md w-full bg-white border border-[#E5E2DC] rounded-2xl p-6 space-y-4"
       >

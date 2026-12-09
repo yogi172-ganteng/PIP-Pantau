@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import { AlertCircle, CheckCircle2, ExternalLink, Eye, EyeOff, UserPlus, X } from 'lucide-react';
 import { SUPABASE_AUTH_USERS_URL } from '../supabase';
 import { ClassOption } from '../pip/analytics';
@@ -43,6 +44,8 @@ export function UsersManagementModal({
   const [errorMsg, setErrorMsg] = useState('');
   const [needsProviderSetup, setNeedsProviderSetup] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open, onClose);
 
   if (!open) return null;
 
@@ -127,6 +130,7 @@ export function UsersManagementModal({
       <div
         role="dialog"
         aria-modal="true"
+        ref={dialogRef}
         aria-labelledby="users-modal-title"
         className="relative z-10 w-full max-w-3xl bg-white border border-[#E5E2DC] rounded-2xl overflow-hidden max-h-[90vh] flex flex-col"
       >
@@ -366,12 +370,8 @@ function UserRowEditor({
   const [assignedClass, setAssignedClass] = useState(user.assignedClass);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    setDisplayName(user.displayName);
-    setRole(user.role);
-    setAssignedClass(user.assignedClass);
-  }, [user.displayName, user.role, user.assignedClass]);
-
+  // State lokal tidak disinkronkan dari props: komponen ter-key per uid, dan sinkronisasi
+  // saat refetch realtime akan menghapus ketikan yang belum disimpan.
   const rowOptions = React.useMemo(() => {
     const merged = [...classOptions];
     const current = user.assignedClass.trim();
@@ -398,6 +398,8 @@ function UserRowEditor({
         role,
         assignedClass: role === 'wali_kelas' ? assignedClass.trim() : '',
       });
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Gagal menyimpan perubahan.');
     } finally {
       setSaving(false);
     }

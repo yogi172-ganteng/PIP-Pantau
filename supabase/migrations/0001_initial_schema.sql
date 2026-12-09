@@ -83,10 +83,10 @@ returns boolean language sql stable security definer set search_path = auth, pub
   );
 $$;
 
+-- Sengaja selalu false: tidak ada email yang otomatis menjadi admin.
 create or replace function public.pip_is_bootstrapped_admin()
 returns boolean language sql stable security definer set search_path = auth, public as $$
-  select public.pip_is_verified()
-    and public.pip_my_email() in ('yogirananto@gmail.com', 'yogi172@admin.smk.belajar.id');
+  select false;
 $$;
 
 create or replace function public.pip_my_role()
