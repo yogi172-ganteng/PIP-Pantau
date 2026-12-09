@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, CreditCard, Landmark, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, CreditCard, Flag, Landmark, Users, Wallet } from 'lucide-react';
 import { formatRupiah } from '../pip/schema';
 import { KpiSummary, StageFilter } from '../pip/types';
 
@@ -7,10 +7,12 @@ export function TarunaKpiAndFlow({
   kpi,
   activeStageFilter,
   onSelectStageFilter,
+  overdueCount = 0,
 }: {
   kpi: KpiSummary;
   activeStageFilter: StageFilter;
   onSelectStageFilter: (filter: StageFilter) => void;
+  overdueCount?: number;
 }) {
   const steps: {
     stepNumber: string;
@@ -60,6 +62,34 @@ export function TarunaKpiAndFlow({
       ? 0
       : Math.round((value / kpi.totalNominalTerdata) * 100);
 
+  // Narasi perkembangan + macet dari angka yang sama (bukan teks tempelan).
+  const waitingWithdrawalCount = kpi.danaMasukCount - kpi.danaDitarikCount;
+  const progressClauses: string[] = [];
+  if (kpi.totalTaruna > 0) {
+    if (kpi.danaDitarikCount === kpi.totalTaruna) {
+      progressClauses.push(`Semua ${kpi.totalTaruna} taruna sudah tarik dana`);
+    } else {
+      progressClauses.push(
+        kpi.danaDitarikCount > 0
+          ? `${kpi.danaDitarikCount} dari ${kpi.totalTaruna} taruna sudah tarik dana`
+          : 'Belum ada taruna yang menarik dana',
+      );
+      if (kpi.belumAktifCount > 0) {
+        progressClauses.push(`${kpi.belumAktifCount} masih menunggu aktivasi rekening`);
+      }
+      if (waitingWithdrawalCount > 0) {
+        progressClauses.push(`${waitingWithdrawalCount} dananya sudah masuk, menunggu ditarik`);
+      }
+      if (overdueCount > 0) {
+        progressClauses.push(`${overdueCount} di antaranya menunggu lebih dari 30 hari`);
+      }
+    }
+  }
+  const narrative =
+    kpi.totalTaruna === 0
+      ? 'Belum ada taruna terdata untuk ditampilkan.'
+      : `${progressClauses.join('; ')}.`;
+
   return (
     <section aria-labelledby="heading-rekap" className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -67,8 +97,8 @@ export function TarunaKpiAndFlow({
           <h1 id="heading-rekap" className="text-[32px] leading-none font-extrabold text-[#16242B] tracking-tight">
             Rekap
           </h1>
-          <p className="text-sm text-[#5A6A72]">
-            Ringkasan penyaluran dana PIP.
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5A6A72]">
+            {narrative}
           </p>
         </div>
 
@@ -80,6 +110,95 @@ export function TarunaKpiAndFlow({
           >
             Tampilkan semua tahap
           </button>
+        )}
+      </div>
+
+      {/* Rute 3 tahap di atas grid chart: satu-satunya panel gelap di halaman ini */}
+      <div
+        className="rounded-xl bg-[#0F3542] p-5 sm:p-6 relative overflow-hidden"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+        }}
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-lg font-semibold text-white">Alur Penyaluran</h2>
+          <span className="text-xs text-[#A9C4CD]">Pilih tahap untuk membuka Data Taruna terfilter</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-5">
+          {steps.map((step, index) => {
+            const isSelected = activeStageFilter === step.filter;
+            const isLast = index === steps.length - 1;
+            return (
+              <button
+                key={step.filter}
+                type="button"
+                onClick={() => onSelectStageFilter(isSelected ? 'all' : step.filter)}
+                aria-pressed={isSelected}
+                aria-label={`Tahap ${step.stepNumber}: ${step.title}, ${step.count} taruna, ${step.percent}%`}
+                className={`relative text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'border-[#F59E0B] bg-white/10 ring-1 ring-[#F59E0B]/70'
+                    : 'border-white/15 bg-white/5 hover:bg-white/10'
+                } ${
+                  isLast
+                    ? ''
+                    : "md:after:content-[''] md:after:absolute md:after:top-[33px] md:after:left-full md:after:w-4 md:after:border-t-2 md:after:border-dashed md:after:border-white/30"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold font-mono tabular-nums ${step.badgeClass}`}
+                  >
+                    {step.stepNumber}
+                  </span>
+                  <span className="text-[#A9C4CD]">{step.icon}</span>
+                </div>
+                <p className="mt-3 text-sm font-semibold text-white">{step.title}</p>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-xl font-extrabold font-mono tabular-nums text-white">
+                    {step.count} taruna
+                  </span>
+                  <span className="text-xs font-mono tabular-nums text-[#C2D7DE]">
+                    {step.percent}%
+                  </span>
+                </div>
+                <p className="mt-1 text-xs font-mono tabular-nums text-[#A9C4CD] truncate" title={step.caption}>
+                  {step.caption}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {(kpi.belumAktifCount > 0 || waitingWithdrawalCount > 0 || overdueCount === 0) && (
+          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-4 text-xs">
+            {kpi.belumAktifCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-[#FDE68A]">
+                <Flag className="w-3.5 h-3.5 shrink-0" />
+                {kpi.belumAktifCount} belum aktivasi
+              </span>
+            )}
+            {waitingWithdrawalCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-[#7DD3FC]">
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                {waitingWithdrawalCount} menunggu penarikan
+              </span>
+            )}
+            {overdueCount > 0 ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#FCA5A5]">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                {overdueCount} menunggu lebih dari 30 hari
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[#A9C4CD]">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                Tidak ada dana menggantung lebih dari 30 hari
+              </span>
+            )}
+          </div>
         )}
       </div>
 
@@ -133,67 +252,6 @@ export function TarunaKpiAndFlow({
             {formatRupiah(kpi.totalNominalTerdata - kpi.totalNominalMasuk)}
           </p>
           <p className="text-xs text-[#5A6A72] font-mono tabular-nums">Sisa dari total pagu</p>
-        </div>
-      </div>
-
-      {/* Rute 3 tahap di atas grid chart: satu-satunya panel gelap di halaman ini */}
-      <div
-        className="rounded-xl bg-[#0F3542] p-5 sm:p-6 relative overflow-hidden"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)',
-          backgroundSize: '28px 28px',
-        }}
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 className="text-lg font-semibold text-white">Alur Penyaluran</h2>
-          <span className="text-xs text-[#A9C4CD]">Klik tahap untuk memfilter daftar di bawah</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-5">
-          {steps.map((step, index) => {
-            const isSelected = activeStageFilter === step.filter;
-            const isLast = index === steps.length - 1;
-            return (
-              <button
-                key={step.filter}
-                type="button"
-                onClick={() => onSelectStageFilter(isSelected ? 'all' : step.filter)}
-                aria-pressed={isSelected}
-                aria-label={`Tahap ${step.stepNumber}: ${step.title}, ${step.count} taruna, ${step.percent}%`}
-                className={`relative text-left p-4 rounded-xl border transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'border-[#F59E0B] bg-white/10 ring-1 ring-[#F59E0B]/70'
-                    : 'border-white/15 bg-white/5 hover:bg-white/10'
-                } ${
-                  isLast
-                    ? ''
-                    : "md:after:content-[''] md:after:absolute md:after:top-[33px] md:after:left-full md:after:w-4 md:after:border-t-2 md:after:border-dashed md:after:border-white/30"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span
-                    className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold font-mono tabular-nums ${step.badgeClass}`}
-                  >
-                    {step.stepNumber}
-                  </span>
-                  <span className="text-[#A9C4CD]">{step.icon}</span>
-                </div>
-                <p className="mt-3 text-sm font-semibold text-white">{step.title}</p>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-xl font-extrabold font-mono tabular-nums text-white">
-                    {step.count} taruna
-                  </span>
-                  <span className="text-xs font-mono tabular-nums text-[#C2D7DE]">
-                    {step.percent}%
-                  </span>
-                </div>
-                <p className="mt-1 text-xs font-mono tabular-nums text-[#A9C4CD] truncate" title={step.caption}>
-                  {step.caption}
-                </p>
-              </button>
-            );
-          })}
         </div>
       </div>
     </section>

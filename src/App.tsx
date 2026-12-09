@@ -18,7 +18,7 @@ import {
 } from './components/TarunaModals';
 import { TarunaTableSection } from './components/TarunaTableSection';
 import { UsersManagementModal } from './components/UsersManagementModal';
-import { computeKompetensiRecap, computeKpiSummary, extractClassOptions } from './pip/analytics';
+import { computeDanaTertundaBuckets, computeKompetensiRecap, computeKpiSummary, extractClassOptions } from './pip/analytics';
 import { exportTarunaToCsv } from './pip/csv';
 import {
   isBootstrappedAdminEmail,
@@ -154,6 +154,12 @@ export default function App() {
 
   const kpi = useMemo(() => computeKpiSummary(tarunaList), [tarunaList]);
   const kompetensiRecap = useMemo(() => computeKompetensiRecap(tarunaList), [tarunaList]);
+  const overdueCount = useMemo(
+    () =>
+      computeDanaTertundaBuckets(tarunaList).find((bucket) => bucket.label === '> 30 hari')?.count ??
+      0,
+    [tarunaList],
+  );
   const classOptions = useMemo(() => extractClassOptions(tarunaList), [tarunaList]);
 
   const selectedTaruna = useMemo(
@@ -274,6 +280,7 @@ export default function App() {
                 // Klik tahap di Rekap = drill-down ke Data Taruna dengan filter terpasang.
                 if (next !== 'all') setActiveNav('taruna');
               }}
+              overdueCount={overdueCount}
             />
 
             <DanaTertundaAging
