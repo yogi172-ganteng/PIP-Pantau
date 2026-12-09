@@ -132,6 +132,54 @@ export function TarunaTableSection({
     return pages;
   }, [safePage, totalPages]);
 
+  const trimmedSearchQuery = searchQuery.trim();
+  const resultStatusText =
+    rows.length === allTaruna.length
+      ? `Total ${allTaruna.length} taruna`
+      : rows.length === 0 && trimmedSearchQuery
+        ? `0 hasil untuk “${trimmedSearchQuery}” dari ${allTaruna.length} taruna`
+        : rows.length === 0
+          ? `0 hasil filter dari ${allTaruna.length} taruna`
+          : `Menampilkan ${rows.length} dari ${allTaruna.length} taruna`;
+
+  function resetTableFilters() {
+    onSearchChange('');
+    onJurusanFilterChange('all');
+    onKelasFilterChange('all');
+    onStageFilterChange('all');
+    onTahunFilterChange('all');
+    setCurrentPage(1);
+    document.getElementById('cari-taruna')?.focus({ preventScroll: true });
+  }
+
+  const emptyState = (
+    <div className="mx-auto max-w-md space-y-2.5">
+      <p className="text-sm font-medium text-[#16242B]">
+        {allTaruna.length === 0
+          ? 'Belum ada data taruna'
+          : trimmedSearchQuery
+            ? `Tidak ada hasil untuk “${trimmedSearchQuery}”`
+            : 'Tidak ada taruna dengan filter ini'}
+      </p>
+      <p className="text-xs leading-relaxed text-[#5A6A72]">
+        {allTaruna.length === 0
+          ? 'Gunakan Tambah Taruna atau Impor CSV untuk mulai mencatat.'
+          : trimmedSearchQuery
+            ? 'Periksa ejaan nama, kelas, atau wali kelas, lalu coba lagi.'
+            : 'Longgarkan filter atau tampilkan semua taruna.'}
+      </p>
+      {allTaruna.length > 0 && (
+        <button
+          type="button"
+          onClick={resetTableFilters}
+          className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-medium bg-white border border-[#D8D4CC] hover:bg-[#F7F6F2] rounded-lg text-[#16242B] focus:outline-none focus:ring-2 focus:ring-[#0F3542]/20"
+        >
+          Atur ulang pencarian & filter
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <section aria-labelledby="heading-tabel-taruna" className="bg-white border border-[#E5E2DC] rounded-xl">
       {/* Header & Filter Controls */}
@@ -141,10 +189,8 @@ export function TarunaTableSection({
             <h1 id="heading-tabel-taruna" className="text-lg font-semibold text-[#16242B]">
               Daftar Taruna Penerima PIP
             </h1>
-            <span role="status" aria-atomic="true" className="text-xs font-mono tabular-nums whitespace-nowrap text-[#5A6A72]">
-              {rows.length === allTaruna.length
-                ? `${allTaruna.length} taruna`
-                : `Menampilkan ${rows.length} dari ${allTaruna.length} taruna`}
+            <span role="status" aria-atomic="true" className="min-w-0 text-xs font-mono tabular-nums leading-snug text-[#5A6A72]">
+              {resultStatusText}
             </span>
           </div>
 
@@ -173,6 +219,7 @@ export function TarunaTableSection({
           <div className="relative lg:col-span-2">
             <Search className="w-4 h-4 text-[#718087] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              id="cari-taruna"
               type="search"
               aria-label="Cari taruna"
               value={searchQuery}
@@ -355,11 +402,7 @@ export function TarunaTableSection({
         )}
 
         {paginatedRows.length === 0 ? (
-          <p className="py-12 px-6 text-center text-sm leading-relaxed text-[#5A6A72]">
-            {allTaruna.length === 0
-              ? 'Belum ada data Taruna. Gunakan tombol Tambah Taruna atau Impor CSV untuk mulai mencatat.'
-              : 'Tidak ada data Taruna yang cocok dengan filter saat ini.'}
-          </p>
+          <div className="py-12 px-6 text-center">{emptyState}</div>
         ) : (
           <div className="divide-y divide-[#EDEAE4]">
             {paginatedRows.map((taruna) => {
@@ -473,9 +516,7 @@ export function TarunaTableSection({
                   colSpan={isAdmin ? 7 : 6}
                   className="py-12 px-6 text-center text-sm leading-relaxed text-[#5A6A72]"
                 >
-                  {allTaruna.length === 0
-                    ? 'Belum ada data Taruna. Gunakan tombol Tambah Taruna atau Impor CSV untuk mulai mencatat.'
-                    : 'Tidak ada data Taruna yang cocok dengan filter saat ini.'}
+                  {emptyState}
                 </td>
               </tr>
             ) : (

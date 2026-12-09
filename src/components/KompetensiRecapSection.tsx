@@ -34,21 +34,30 @@ export function KompetensiRecapSection({ items }: { items: KompetensiRecapItem[]
                 <div className="mt-3 flex items-start justify-between gap-2 rounded-lg bg-[#FAF9F6] border border-[#EDEAE4] px-3 py-2.5 text-center">
                   <div className="flex-1">
                     <p className="font-mono tabular-nums text-sm text-[#B45309]">{item.belumAktivasi}</p>
-                    <p className="mt-0.5 text-xs text-[#5A6A72]">Belum Aktivasi</p>
+                    <p className="mt-0.5 text-xs leading-snug text-[#5A6A72]">
+                      <span className="block">Belum</span>
+                      <span className="block">Aktivasi</span>
+                    </p>
                   </div>
                   <div className="flex-1">
                     <p className="font-mono tabular-nums text-sm text-[#0369A1]">{item.danaMasukBelumTarik}</p>
-                    <p className="mt-0.5 text-xs text-[#5A6A72]">Dana Masuk (Belum Tarik)</p>
+                    <p className="mt-0.5 text-xs leading-snug text-[#5A6A72]">
+                      <span className="block">Sudah Masuk,</span>
+                      <span className="block">Belum Tarik</span>
+                    </p>
                   </div>
                   <div className="flex-1">
                     <p className="font-mono tabular-nums text-sm font-semibold text-[#15803D]">{item.sudahTarik}</p>
-                    <p className="mt-0.5 text-xs text-[#5A6A72]">Sudah Tarik</p>
+                    <p className="mt-0.5 text-xs leading-snug text-[#5A6A72]">
+                      <span className="block">Sudah</span>
+                      <span className="block">Tarik</span>
+                    </p>
                   </div>
                 </div>
 
                 <div className="mt-3 flex items-baseline justify-between gap-3">
                   <span className="text-xs text-[#5A6A72]">Nominal Sudah Tarik</span>
-                  <span className="font-mono tabular-nums font-medium text-[#16242B]">
+                  <span className="text-sm font-mono tabular-nums font-medium text-[#16242B]">
                     {formatRupiah(item.nominalSudahTarik)}
                   </span>
                 </div>
@@ -63,12 +72,12 @@ export function KompetensiRecapSection({ items }: { items: KompetensiRecapItem[]
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[#E5E2DC] bg-[#FAF9F6] text-xs font-semibold text-[#5A6A72]">
-              <th className="py-3 px-5 min-w-[11.5rem] text-balance">Kompetensi Keahlian</th>
-              <th className="py-3 px-4 text-right min-w-[7rem] text-balance">Taruna Terdata</th>
-              <th className="py-3 px-4 text-right min-w-[7rem] text-balance">Belum Aktivasi</th>
-              <th className="py-3 px-4 text-right min-w-[9.5rem] text-balance">Dana Masuk (Belum Tarik)</th>
-              <th className="py-3 px-4 text-right min-w-[6.5rem] text-balance">Sudah Tarik</th>
-              <th className="py-3 px-5 text-right min-w-[9.5rem] text-balance">Nominal Sudah Tarik</th>
+              <th scope="col" className="py-3 px-5 min-w-[11.5rem] text-balance">Kompetensi Keahlian</th>
+              <th scope="col" className="py-3 px-4 text-right min-w-[7rem] text-balance">Taruna Terdata</th>
+              <th scope="col" className="py-3 px-4 text-right min-w-[7rem] text-balance">Belum Aktivasi</th>
+              <th scope="col" className="py-3 px-4 text-right min-w-[9.5rem] text-balance">Sudah Masuk, Belum Tarik</th>
+              <th scope="col" className="py-3 px-4 text-right min-w-[6.5rem] text-balance">Sudah Tarik</th>
+              <th scope="col" className="py-3 px-5 text-right min-w-[9.5rem] text-balance">Nominal Sudah Tarik</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EDEAE4] text-sm">

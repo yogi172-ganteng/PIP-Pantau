@@ -72,9 +72,20 @@ export function TarunaDetailDrawer({
     setErrorMsg('');
   }, [taruna]);
 
+  const [isXlViewport, setIsXlViewport] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1280px)');
+    const onChange = () => setIsXlViewport(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
   const dialogRef = useRef<HTMLElement>(null);
-  // Di xl panel ini statis (bukan modal) — jangan kunci Tab, cukup Escape + fokus awal.
-  useDialogFocus(dialogRef, Boolean(taruna && form), onClose, { trap: false });
+  // Overlay di bawah xl = modal (kunci Tab); panel statis di xl = jangan kunci Tab.
+  useDialogFocus(dialogRef, Boolean(taruna && form), onClose, { trap: !isXlViewport });
 
   if (!taruna || !form) return null;
 

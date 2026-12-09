@@ -12,7 +12,8 @@ export function useDialogFocus(
 ) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  const trap = options?.trap ?? true;
+  const trapRef = useRef(options?.trap ?? true);
+  trapRef.current = options?.trap ?? true;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -35,7 +36,7 @@ export function useDialogFocus(
         onCloseRef.current();
         return;
       }
-      if (!trap || e.key !== 'Tab') return;
+      if (!trapRef.current || e.key !== 'Tab') return;
       const list = focusables();
       if (list.length === 0) return;
       const first = list[0];
@@ -54,5 +55,5 @@ export function useDialogFocus(
       document.removeEventListener('keydown', onKeyDown);
       previouslyFocused?.focus?.();
     };
-  }, [open, ref, trap]);
+  }, [open, ref]);
 }
