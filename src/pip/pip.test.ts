@@ -51,9 +51,8 @@ function makeTaruna(overrides: Partial<Taruna> = {}): Taruna {
   };
 }
 
-test('isBootstrappedAdminEmail matches only the not-yet-bootstrapped admin email', () => {
-  assert.equal(isBootstrappedAdminEmail('yogirananto@gmail.com'), true);
-  // Sudah ada sebagai admin di tabel users — tidak perlu bootstrap lagi.
+test('isBootstrappedAdminEmail matches no emails (bootstrap list emptied)', () => {
+  assert.equal(isBootstrappedAdminEmail('yogirananto@gmail.com'), false);
   assert.equal(isBootstrappedAdminEmail('YOGI172@admin.smk.belajar.id'), false);
   assert.equal(isBootstrappedAdminEmail('guru@smk.belajar.id'), false);
 });

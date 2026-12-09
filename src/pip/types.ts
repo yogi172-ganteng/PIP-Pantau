@@ -11,8 +11,9 @@ export type NavSection = 'rekap' | 'taruna' | 'audit' | 'staf';
 
 export const SCHOOL_NAME = 'SMK Maritim Nusantara Kupang';
 
-// Kosongkan setelah akun di bawah sudah ter-bootstrap menjadi admin di tabel users.
-export const BOOTSTRAPPED_ADMIN_EMAILS = ['yogirananto@gmail.com'] as const;
+// Sengaja kosong: tidak ada email yang otomatis menjadi admin saat pertama login.
+// Akun admin dibuat lewat Supabase Auth + baris di tabel users.
+export const BOOTSTRAPPED_ADMIN_EMAILS = [] as const;
 
 export const JURUSAN_OPTIONS: readonly JurusanName[] = [
   'Nautika Kapal Penangkapan Ikan',
