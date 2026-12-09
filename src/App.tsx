@@ -7,6 +7,7 @@ import { useStaffMutations, useTarunaMutations, type DeleteTarget } from './hook
 import { AuthGate, PendingAccessView } from './components/AuthGate';
 import { AuditLogSection } from './components/AuditLogSection';
 import { DanaTertundaAging } from './components/DanaTertundaAging';
+import { CatatanTarunaSection } from './components/CatatanTarunaSection';
 import { KompetensiRecapSection } from './components/KompetensiRecapSection';
 import { SidebarShell } from './components/SidebarShell';
 import { TarunaDetailDrawer } from './components/TarunaDetailDrawer';
@@ -154,6 +155,13 @@ export default function App() {
 
   const kpi = useMemo(() => computeKpiSummary(tarunaList), [tarunaList]);
   const kompetensiRecap = useMemo(() => computeKompetensiRecap(tarunaList), [tarunaList]);
+  const tarunaWithNotes = useMemo(
+    () =>
+      tarunaList
+        .filter((item) => item.catatan.trim().length > 0)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    [tarunaList],
+  );
   const overdueCount = useMemo(
     () =>
       computeDanaTertundaBuckets(tarunaList).find((bucket) => bucket.label === '> 30 hari')?.count ??
@@ -258,7 +266,6 @@ export default function App() {
         profile={profile}
         activeNav={activeNav}
         onSelectNav={setActiveNav}
-        onOpenAddModal={() => setAddModalOpen(true)}
         onOpenImportModal={() => setImportModalOpen(true)}
         onExportCsv={handleExportCsv}
         onOpenUsersModal={() => setUsersModalOpen(true)}
@@ -290,6 +297,14 @@ export default function App() {
             />
 
             <KompetensiRecapSection items={kompetensiRecap} />
+
+            <CatatanTarunaSection
+              rows={tarunaWithNotes}
+              onSelectTaruna={(taruna) => {
+                setActiveNav('taruna');
+                setSelectedTarunaId(taruna.id);
+              }}
+            />
           </>
         )}
 
@@ -311,6 +326,7 @@ export default function App() {
                 tahunFilter={tahunFilter}
                 onTahunFilterChange={setTahunFilter}
                 onSelectTaruna={(t) => setSelectedTarunaId(t.id)}
+                onAddTaruna={() => setAddModalOpen(true)}
                 onBulkUpdateStage={(ids, stage, tanggalTarik) => void handleBulkUpdateStage(ids, stage, tanggalTarik)}
                 onRequestDeleteTaruna={(t) => setDeleteTarget({ mode: 'single', taruna: t })}
                 onRequestBulkDelete={(ids) => setDeleteTarget({ mode: 'bulk', ids })}

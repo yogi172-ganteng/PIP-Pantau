@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  Plus,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ interface TarunaTableSectionProps {
   tahunFilter: string;
   onTahunFilterChange: (val: string) => void;
   onSelectTaruna: (taruna: Taruna) => void;
+  onAddTaruna?: () => void;
   onBulkUpdateStage: (ids: string[], stage: 'rekeningAktif' | 'danaMasuk' | 'danaDitarik', tanggalTarik?: string) => void;
   onRequestDeleteTaruna: (taruna: Taruna) => void;
   onRequestBulkDelete: (ids: string[]) => void;
@@ -60,6 +62,7 @@ export function TarunaTableSection({
   tahunFilter,
   onTahunFilterChange,
   onSelectTaruna,
+  onAddTaruna,
   onBulkUpdateStage,
   onRequestDeleteTaruna,
   onRequestBulkDelete,
@@ -178,6 +181,16 @@ export function TarunaTableSection({
             <span role="status" aria-atomic="true" className="min-w-0 text-xs font-mono tabular-nums leading-snug text-[#5A6A72]">
               {resultStatusText}
             </span>
+            {isAdmin && onAddTaruna && (
+              <button
+                type="button"
+                onClick={onAddTaruna}
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm text-xs font-medium text-[#B8420A] underline underline-offset-4 hover:text-[#9A3412] focus:outline-none focus:ring-2 focus:ring-[#EA580C]/30"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Tambah Taruna
+              </button>
+            )}
           </div>
 
           <div className="flex items-baseline gap-2 text-xs text-[#5A6A72]">
