@@ -20,6 +20,7 @@ export function TarunaKpiAndFlow({
     percent: number;
     caption: string;
     icon: React.ReactNode;
+    badgeClass: string;
   }[] = [
     {
       stepNumber: '01',
@@ -29,6 +30,7 @@ export function TarunaKpiAndFlow({
       percent: kpi.persenAktivasi,
       caption: `${kpi.belumAktifCount} taruna belum aktivasi`,
       icon: <CreditCard className="w-4 h-4" />,
+      badgeClass: 'bg-[#F59E0B] text-[#16242B]',
     },
     {
       stepNumber: '02',
@@ -38,6 +40,7 @@ export function TarunaKpiAndFlow({
       percent: kpi.persenDanaMasuk,
       caption: formatRupiah(kpi.totalNominalMasuk),
       icon: <Landmark className="w-4 h-4" />,
+      badgeClass: 'bg-[#38BDF8] text-[#16242B]',
     },
     {
       stepNumber: '03',
@@ -47,6 +50,7 @@ export function TarunaKpiAndFlow({
       percent: kpi.persenPenarikan,
       caption: formatRupiah(kpi.totalNominalDitarik),
       icon: <Wallet className="w-4 h-4" />,
+      badgeClass: 'bg-[#4ADE80] text-[#16242B]',
     },
   ];
 
@@ -60,7 +64,7 @@ export function TarunaKpiAndFlow({
     <section aria-labelledby="heading-rekap" className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <h1 id="heading-rekap" className="text-2xl font-bold text-[#16242B] tracking-tight">
+          <h1 id="heading-rekap" className="text-[32px] leading-none font-extrabold text-[#16242B] tracking-tight">
             Rekap
           </h1>
           <p className="text-sm text-[#5A6A72]">
@@ -81,12 +85,12 @@ export function TarunaKpiAndFlow({
 
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-2">
+        <div className="bg-white border border-[#E5E2DC] border-t-4 border-t-[#0F3542] rounded-xl p-5 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-[#5A6A72]">
             <span>Taruna Terdata</span>
             <Users className="w-4 h-4 text-[#0F3542]" />
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-[#16242B]">
+          <p className="text-2xl font-extrabold font-mono tabular-nums text-[#16242B]">
             {kpi.totalTaruna}
           </p>
           <p className="text-xs text-[#5A6A72] font-mono tabular-nums">
@@ -94,12 +98,12 @@ export function TarunaKpiAndFlow({
           </p>
         </div>
 
-        <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-2">
+        <div className="bg-white border border-[#E5E2DC] border-t-4 border-t-[#0284C7] rounded-xl p-5 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-[#5A6A72]">
             <span>Dana Masuk</span>
             <Landmark className="w-4 h-4 text-[#0284C7]" />
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-[#16242B]">
+          <p className="text-2xl font-extrabold font-mono tabular-nums text-[#16242B]">
             {formatRupiah(kpi.totalNominalMasuk)}
           </p>
           <p className="text-xs text-[#5A6A72] font-mono tabular-nums">
@@ -107,12 +111,12 @@ export function TarunaKpiAndFlow({
           </p>
         </div>
 
-        <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-2">
+        <div className="bg-white border border-[#E5E2DC] border-t-4 border-t-[#16A34A] rounded-xl p-5 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-[#5A6A72]">
             <span>Sudah Ditarik</span>
             <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-[#16242B]">
+          <p className="text-2xl font-extrabold font-mono tabular-nums text-[#16242B]">
             {formatRupiah(kpi.totalNominalDitarik)}
           </p>
           <p className="text-xs text-[#5A6A72] font-mono tabular-nums">
@@ -120,55 +124,71 @@ export function TarunaKpiAndFlow({
           </p>
         </div>
 
-        <div className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-2">
+        <div className="bg-white border border-[#E5E2DC] border-t-4 border-t-[#D97706] rounded-xl p-5 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-[#5A6A72]">
             <span>Belum Masuk</span>
             <CreditCard className="w-4 h-4 text-[#D97706]" />
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-[#16242B]">
+          <p className="text-2xl font-extrabold font-mono tabular-nums text-[#16242B]">
             {formatRupiah(kpi.totalNominalTerdata - kpi.totalNominalMasuk)}
           </p>
           <p className="text-xs text-[#5A6A72] font-mono tabular-nums">Sisa dari total pagu</p>
         </div>
       </div>
 
-      {/* Neo-Campus Visual 3-Stage Stepper */}
-      <div className="bg-white border border-[#E5E2DC] rounded-xl p-5">
-        <div className="pb-4 border-b border-[#E5E2DC]">
-          <h2 className="text-base font-semibold text-[#16242B]">Alur Penyaluran</h2>
+      {/* Rute 3 tahap di atas grid chart: satu-satunya panel gelap di halaman ini */}
+      <div
+        className="rounded-xl bg-[#0F3542] p-5 sm:p-6 relative overflow-hidden"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+        }}
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-lg font-semibold text-white">Alur Penyaluran</h2>
+          <span className="text-xs text-[#A9C4CD]">Klik tahap untuk memfilter daftar di bawah</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-          {steps.map((step) => {
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-5">
+          {steps.map((step, index) => {
             const isSelected = activeStageFilter === step.filter;
+            const isLast = index === steps.length - 1;
             return (
               <button
                 key={step.filter}
                 type="button"
                 onClick={() => onSelectStageFilter(isSelected ? 'all' : step.filter)}
                 aria-pressed={isSelected}
-                className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+                aria-label={`Tahap ${step.stepNumber}: ${step.title}, ${step.count} taruna, ${step.percent}%`}
+                className={`relative text-left p-4 rounded-xl border transition-colors cursor-pointer ${
                   isSelected
-                    ? 'border-[#EA580C] bg-[#FFF7ED]'
-                    : 'border-[#E5E2DC] bg-[#FAF9F6] hover:bg-[#F3F0EA]'
+                    ? 'border-[#F59E0B] bg-white/10 ring-1 ring-[#F59E0B]/70'
+                    : 'border-white/15 bg-white/5 hover:bg-white/10'
+                } ${
+                  isLast
+                    ? ''
+                    : "md:after:content-[''] md:after:absolute md:after:top-[33px] md:after:left-full md:after:w-4 md:after:border-t-2 md:after:border-dashed md:after:border-white/30"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono tabular-nums font-semibold text-[#0F3542]">
-                    Tahap {step.stepNumber}
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold font-mono tabular-nums ${step.badgeClass}`}
+                  >
+                    {step.stepNumber}
                   </span>
-                  <span className="text-[#5A6A72]">{step.icon}</span>
+                  <span className="text-[#A9C4CD]">{step.icon}</span>
                 </div>
-                <p className="mt-2 text-sm font-semibold text-[#16242B]">{step.title}</p>
-                <div className="mt-3 flex items-baseline justify-between gap-2">
-                  <span className="text-lg font-bold font-mono tabular-nums text-[#16242B]">
+                <p className="mt-3 text-sm font-semibold text-white">{step.title}</p>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-xl font-extrabold font-mono tabular-nums text-white">
                     {step.count} taruna
                   </span>
-                  <span className="text-xs font-mono tabular-nums text-[#5A6A72]">
+                  <span className="text-xs font-mono tabular-nums text-[#C2D7DE]">
                     {step.percent}%
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-[#5A6A72] font-mono tabular-nums truncate">
+                <p className="mt-1 text-xs font-mono tabular-nums text-[#A9C4CD] truncate" title={step.caption}>
                   {step.caption}
                 </p>
               </button>

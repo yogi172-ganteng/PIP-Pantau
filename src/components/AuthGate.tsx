@@ -144,7 +144,7 @@ export function AuthGate() {
               <h2 className="text-2xl sm:text-3xl font-bold text-[#16242B]">
                 Selamat Datang
               </h2>
-              <p className="text-sm text-[#5A6A72]">
+              <p className="text-sm leading-relaxed text-[#5A6A72]">
                 Masuk untuk mengakses data penyaluran PIP {SCHOOL_NAME}.
               </p>
             </div>

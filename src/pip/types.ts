@@ -7,7 +7,7 @@ export type JurusanName =
 
 export type StageFilter = 'all' | 'belum_aktif' | 'rekening_aktif' | 'dana_masuk' | 'dana_ditarik';
 
-export type NavSection = 'rekap' | 'taruna' | 'kelas' | 'audit' | 'staf';
+export type NavSection = 'rekap' | 'taruna' | 'audit' | 'staf';
 
 export const SCHOOL_NAME = 'SMK Maritim Nusantara Kupang';
 

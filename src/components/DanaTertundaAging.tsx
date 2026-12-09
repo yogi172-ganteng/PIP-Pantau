@@ -37,8 +37,8 @@ export function DanaTertundaAging({
   return (
     <section className="bg-white border border-[#E5E2DC] rounded-xl p-5 space-y-4">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold text-[#16242B]">Dana Masuk Belum Ditarik</h2>
-        <p className="text-xs text-[#5A6A72]">
+        <h2 className="text-lg font-semibold text-[#16242B]">Dana Masuk Belum Ditarik</h2>
+        <p className="text-xs leading-relaxed text-[#5A6A72]">
           Umur dana sejak tanggal masuk. Hanya taruna yang dananya sudah masuk tapi belum ditarik.
         </p>
       </div>

@@ -11,7 +11,7 @@ export function AuditLogSection({ logs }: { logs: AuditLog[] }) {
   return (
     <section aria-labelledby="heading-audit-log" className="bg-white border border-[#E5E2DC] rounded-xl">
       <div className="p-5 border-b border-[#E5E2DC]">
-        <h1 id="heading-audit-log" className="text-base font-semibold text-[#16242B]">
+        <h1 id="heading-audit-log" className="text-lg font-semibold text-[#16242B]">
           Riwayat Audit Perubahan
         </h1>
       </div>

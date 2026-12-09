@@ -2,8 +2,8 @@
 
 @theme {
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
-  /* --font-mono sengaja menunjuk ke Plus Jakarta Sans: kelas font-mono hanya dipakai untuk angka, bukan teks kode. */
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  /* Satu keluarga font: Plus Jakarta Sans untuk teks, judul, dan angka (font-mono dipakai hanya untuk angka). */
   --font-mono: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 }
 

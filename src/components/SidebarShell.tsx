@@ -7,7 +7,6 @@ import {
   LogOut,
   Menu,
   Plus,
-  School,
   Upload,
   UserCog,
   Users,
@@ -37,7 +36,6 @@ const ROLE_LABELS: Record<UserProfile['role'], string> = {
 const NAV_TITLES: Record<NavSection, string> = {
   rekap: 'Rekap & Grafik Penyaluran',
   taruna: 'Data Taruna SimPel BNI',
-  kelas: 'Rekap Per Kelas',
   audit: 'Riwayat Audit',
   staf: 'Manajemen Staf',
 };
@@ -59,7 +57,6 @@ export function SidebarShell({
   const navItems: { id: NavSection; label: string; icon: React.ReactNode }[] = [
     { id: 'rekap', label: 'Rekap', icon: <BarChart3 className="w-4 h-4 shrink-0" /> },
     { id: 'taruna', label: 'Data Taruna', icon: <Users className="w-4 h-4 shrink-0" /> },
-    { id: 'kelas', label: 'Rekap Kelas', icon: <School className="w-4 h-4 shrink-0" /> },
     { id: 'audit', label: 'Riwayat Audit', icon: <History className="w-4 h-4 shrink-0" /> },
   ];
 
@@ -173,7 +170,7 @@ export function SidebarShell({
                 type="button"
                 onClick={() => onSelectNav(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`w-full flex flex-col items-center gap-1.5 px-2 py-3 rounded-lg text-[11px] font-medium transition-colors ${
+                className={`w-full flex flex-col items-center gap-1.5 px-2 py-3 rounded-lg text-xs font-medium transition-colors ${
                   active ? 'bg-white/15 text-white' : 'text-[#C2D7DE] hover:bg-white/10 hover:text-white'
                 }`}
               >
@@ -186,7 +183,7 @@ export function SidebarShell({
             <button
               type="button"
               onClick={onOpenUsersModal}
-              className="w-full flex flex-col items-center gap-1.5 px-2 py-3 rounded-lg text-[11px] font-medium text-[#C2D7DE] hover:bg-white/10 hover:text-white transition-colors"
+              className="w-full flex flex-col items-center gap-1.5 px-2 py-3 rounded-lg text-xs font-medium text-[#C2D7DE] hover:bg-white/10 hover:text-white transition-colors"
             >
               <UserCog className="w-4 h-4 shrink-0" />
               <span className="leading-tight text-center">Staf</span>
@@ -198,7 +195,7 @@ export function SidebarShell({
             type="button"
             onClick={onSignOut}
             aria-label="Keluar"
-            className="w-full flex flex-col items-center gap-1.5 px-2 py-3 rounded-lg text-[11px] font-medium text-[#C2D7DE] hover:bg-white/10 hover:text-white transition-colors"
+            className="w-full flex flex-col items-center gap-1.5 px-2 py-3 rounded-lg text-xs font-medium text-[#C2D7DE] hover:bg-white/10 hover:text-white transition-colors"
           >
             <LogOut className="w-4 h-4 shrink-0" />
             <span>Keluar</span>
@@ -329,7 +326,7 @@ export function SidebarShell({
                 type="button"
                 onClick={() => onSelectNav(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-[11px] font-medium transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors ${
                   active ? 'text-[#B8420A] bg-[#FFF7ED]' : 'text-[#5A6A72] hover:bg-[#F7F6F2]'
                 }`}
               >
@@ -342,7 +339,7 @@ export function SidebarShell({
             <button
               type="button"
               onClick={onOpenUsersModal}
-              className="flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-[11px] font-medium text-[#5A6A72] hover:bg-[#F7F6F2] transition-colors"
+              className="flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-[#5A6A72] hover:bg-[#F7F6F2] transition-colors"
             >
               <UserCog className="w-4 h-4 shrink-0" />
               <span className="leading-tight">Staf</span>

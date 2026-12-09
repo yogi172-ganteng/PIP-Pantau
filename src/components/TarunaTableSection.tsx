@@ -35,7 +35,6 @@ interface TarunaTableSectionProps {
   onBulkUpdateStage: (ids: string[], stage: 'rekeningAktif' | 'danaMasuk' | 'danaDitarik', tanggalTarik?: string) => void;
   onRequestDeleteTaruna: (taruna: Taruna) => void;
   onRequestBulkDelete: (ids: string[]) => void;
-  headingLevel?: 'h1' | 'h2';
 }
 
 const STAGE_BADGE_TEXT: Record<'neutral' | 'amber' | 'blue' | 'green', string> = {
@@ -63,9 +62,7 @@ export function TarunaTableSection({
   onBulkUpdateStage,
   onRequestDeleteTaruna,
   onRequestBulkDelete,
-  headingLevel = 'h2',
 }: TarunaTableSectionProps) {
-  const SectionHeading = headingLevel;
   const [pageSize, setPageSize] = useState<10 | 25 | 50 | 100>(10);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -135,9 +132,9 @@ export function TarunaTableSection({
       {/* Header & Filter Controls */}
       <div className="p-5 border-b border-[#E5E2DC] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <SectionHeading id="heading-tabel-taruna" className="text-base font-semibold text-[#16242B]">
+          <h1 id="heading-tabel-taruna" className="text-lg font-semibold text-[#16242B]">
             Daftar Taruna Penerima PIP
-          </SectionHeading>
+          </h1>
 
           <div className="flex items-center gap-2 text-xs text-[#5A6A72]">
             <label htmlFor="page-size-select" className="whitespace-nowrap">
@@ -346,7 +343,7 @@ export function TarunaTableSection({
         )}
 
         {paginatedRows.length === 0 ? (
-          <p className="py-12 px-6 text-center text-sm text-[#5A6A72]">
+          <p className="py-12 px-6 text-center text-sm leading-relaxed text-[#5A6A72]">
             {allTaruna.length === 0
               ? 'Belum ada data Taruna. Gunakan tombol Tambah Taruna atau Impor CSV untuk mulai mencatat.'
               : 'Tidak ada data Taruna yang cocok dengan filter saat ini.'}
@@ -374,6 +371,7 @@ export function TarunaTableSection({
                           <button
                             type="button"
                             onClick={() => onSelectTaruna(taruna)}
+                            title={taruna.nama}
                             className="text-left font-medium text-[#16242B] hover:text-[#B8420A] transition-colors"
                           >
                             {taruna.nama}
@@ -388,7 +386,7 @@ export function TarunaTableSection({
                           <p className="font-mono tabular-nums text-sm font-medium text-[#16242B]">
                             {formatRupiah(taruna.nominal)}
                           </p>
-                          <p className="mt-0.5 text-[11px] text-[#5A6A72]">Tahun {taruna.tahap}</p>
+                          <p className="mt-0.5 text-xs text-[#5A6A72]">Tahun {taruna.tahap}</p>
                         </div>
                       </div>
 
@@ -461,7 +459,7 @@ export function TarunaTableSection({
               <tr>
                 <td
                   colSpan={isAdmin ? 7 : 6}
-                  className="py-12 px-6 text-center text-sm text-[#5A6A72]"
+                  className="py-12 px-6 text-center text-sm leading-relaxed text-[#5A6A72]"
                 >
                   {allTaruna.length === 0
                     ? 'Belum ada data Taruna. Gunakan tombol Tambah Taruna atau Impor CSV untuk mulai mencatat.'
@@ -493,6 +491,7 @@ export function TarunaTableSection({
                       <button
                         type="button"
                         onClick={() => onSelectTaruna(taruna)}
+                        title={taruna.nama}
                         className="text-left font-medium text-[#16242B] hover:text-[#B8420A] transition-colors line-clamp-2 lg:line-clamp-none break-words"
                       >
                         {taruna.nama}
@@ -507,7 +506,7 @@ export function TarunaTableSection({
                         {taruna.kelas}
                       </p>
                       {taruna.waliKelas && (
-                        <p className="mt-0.5 text-xs text-[#5A6A72] truncate">
+                        <p className="mt-0.5 text-xs text-[#5A6A72] truncate" title={`Wali: ${taruna.waliKelas}`}>
                           Wali: {taruna.waliKelas}
                         </p>
                       )}

@@ -4,7 +4,6 @@ import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { handleDataError, isSupabaseConfigured, OperationType, supabase } from './supabase';
 import { AuthGate, PendingAccessView } from './components/AuthGate';
 import { AuditLogSection } from './components/AuditLogSection';
-import { ClassRecapSection } from './components/ClassRecapSection';
 import { DanaTertundaAging } from './components/DanaTertundaAging';
 import { SidebarShell } from './components/SidebarShell';
 import { TarunaDetailDrawer } from './components/TarunaDetailDrawer';
@@ -16,7 +15,7 @@ import {
 } from './components/TarunaModals';
 import { TarunaTableSection } from './components/TarunaTableSection';
 import { UsersManagementModal } from './components/UsersManagementModal';
-import { computeClassRecap, computeKpiSummary, extractClassOptions } from './pip/analytics';
+import { computeKpiSummary, extractClassOptions } from './pip/analytics';
 import { exportTarunaToCsv, findDuplicateNisns } from './pip/csv';
 import {
   buildTarunaPayload,
@@ -250,7 +249,6 @@ export default function App() {
   }, [tarunaList, jurusanFilter, kelasFilter, tahunFilter, stageFilter, searchQuery]);
 
   const kpi = useMemo(() => computeKpiSummary(tarunaList), [tarunaList]);
-  const classRecapItems = useMemo(() => computeClassRecap(tarunaList), [tarunaList]);
   const classOptions = useMemo(() => extractClassOptions(tarunaList), [tarunaList]);
 
   const selectedTaruna = useMemo(
@@ -681,32 +679,33 @@ export default function App() {
           </div>
         )}
 
-        {(activeNav === 'rekap' || activeNav === 'taruna') && (
+        {activeNav === 'rekap' && (
           <>
-            {activeNav === 'rekap' && (
-              <>
-                <TarunaKpiAndFlow
-                  kpi={kpi}
-                  activeStageFilter={stageFilter}
-                  onSelectStageFilter={(next) => {
-                    setStageFilter(next);
-                  }}
-                />
+            <TarunaKpiAndFlow
+              kpi={kpi}
+              activeStageFilter={stageFilter}
+              onSelectStageFilter={(next) => {
+                setStageFilter(next);
+                // Klik tahap di Rekap = drill-down ke Data Taruna dengan filter terpasang.
+                if (next !== 'all') setActiveNav('taruna');
+              }}
+            />
 
-                <DanaTertundaAging
-                  rows={tarunaList}
-                  canManage={profile.role === 'admin'}
-                  onApplyGlobalDate={handleApplyGlobalDanaMasukDate}
-                />
-              </>
-            )}
+            <DanaTertundaAging
+              rows={tarunaList}
+              canManage={profile.role === 'admin'}
+              onApplyGlobalDate={handleApplyGlobalDanaMasukDate}
+            />
+          </>
+        )}
 
+        {activeNav === 'taruna' && (
+          <>
             <div className={selectedTaruna ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] xl:gap-6 xl:items-start' : ''}>
               <TarunaTableSection
                 profile={profile}
                 rows={filteredTaruna}
                 allTaruna={tarunaList}
-                headingLevel={activeNav === 'taruna' ? 'h1' : 'h2'}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 jurusanFilter={jurusanFilter}
@@ -732,8 +731,6 @@ export default function App() {
             </div>
           </>
         )}
-
-        {activeNav === 'kelas' && <ClassRecapSection items={classRecapItems} />}
 
         {activeNav === 'audit' && <AuditLogSection logs={auditLogs} />}
       </SidebarShell>
