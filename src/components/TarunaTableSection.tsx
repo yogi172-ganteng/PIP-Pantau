@@ -16,6 +16,7 @@ import {
   Taruna,
   UserProfile,
 } from '../pip/types';
+import { getTableEmptyStateCopy, getTableResultStatusText } from './tarunaTableStatus';
 
 interface TarunaTableSectionProps {
   profile: UserProfile;
@@ -132,15 +133,12 @@ export function TarunaTableSection({
     return pages;
   }, [safePage, totalPages]);
 
-  const trimmedSearchQuery = searchQuery.trim();
-  const resultStatusText =
-    rows.length === allTaruna.length
-      ? `Total ${allTaruna.length} taruna`
-      : rows.length === 0 && trimmedSearchQuery
-        ? `0 hasil untuk “${trimmedSearchQuery}” dari ${allTaruna.length} taruna`
-        : rows.length === 0
-          ? `0 hasil filter dari ${allTaruna.length} taruna`
-          : `Menampilkan ${rows.length} dari ${allTaruna.length} taruna`;
+  const resultStatusText = getTableResultStatusText({
+    filteredCount: rows.length,
+    totalCount: allTaruna.length,
+    searchQuery,
+  });
+  const emptyCopy = getTableEmptyStateCopy(allTaruna.length, searchQuery);
 
   function resetTableFilters() {
     onSearchChange('');
@@ -154,21 +152,9 @@ export function TarunaTableSection({
 
   const emptyState = (
     <div className="mx-auto max-w-md space-y-2.5">
-      <p className="text-sm font-medium text-[#16242B]">
-        {allTaruna.length === 0
-          ? 'Belum ada data taruna'
-          : trimmedSearchQuery
-            ? `Tidak ada hasil untuk “${trimmedSearchQuery}”`
-            : 'Tidak ada taruna dengan filter ini'}
-      </p>
-      <p className="text-xs leading-relaxed text-[#5A6A72]">
-        {allTaruna.length === 0
-          ? 'Gunakan Tambah Taruna atau Impor CSV untuk mulai mencatat.'
-          : trimmedSearchQuery
-            ? 'Periksa ejaan nama, kelas, atau wali kelas, lalu coba lagi.'
-            : 'Longgarkan filter atau tampilkan semua taruna.'}
-      </p>
-      {allTaruna.length > 0 && (
+      <p className="text-sm font-medium text-[#16242B]">{emptyCopy.title}</p>
+      <p className="text-xs leading-relaxed text-[#5A6A72]">{emptyCopy.detail}</p>
+      {emptyCopy.showReset && (
         <button
           type="button"
           onClick={resetTableFilters}

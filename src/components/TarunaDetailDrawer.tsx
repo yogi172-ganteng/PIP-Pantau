@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDialogFocus } from './useDialogFocus';
+import { useTarunaForm } from './useTarunaForm';
 import { Check, Save, Trash2, X } from 'lucide-react';
 import {
-  applyStageToggle,
   canEditTarunaStatus,
   canManageMasterData,
   formatDateTimeId,
@@ -34,43 +34,9 @@ export function TarunaDetailDrawer({
   onSave,
   onDelete,
 }: TarunaDetailDrawerProps) {
-  const [form, setForm] = useState<TarunaFormInput | null>(null);
   const [saving, setSaving] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-
-  const formForIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!taruna) {
-      formForIdRef.current = null;
-      setForm(null);
-      setErrorMsg('');
-      return;
-    }
-    // Hanya isi ulang form saat baris berubah — refetch realtime tidak boleh menghapus ketikan.
-    if (formForIdRef.current === taruna.id) return;
-    formForIdRef.current = taruna.id;
-    setForm({
-      nama: taruna.nama,
-      nisn: taruna.nisn,
-      kelas: taruna.kelas,
-      waliKelas: taruna.waliKelas,
-      jurusan: taruna.jurusan,
-      tahap: taruna.tahap,
-      nominal: taruna.nominal,
-      rekeningAktif: taruna.rekeningAktif,
-      noRekening: taruna.noRekening,
-      tanggalAktivasi: taruna.tanggalAktivasi,
-      danaMasuk: taruna.danaMasuk,
-      tanggalDanaMasuk: taruna.tanggalDanaMasuk,
-      danaDitarik: taruna.danaDitarik,
-      tanggalTarik: taruna.tanggalTarik,
-      kanalPencairan: taruna.kanalPencairan,
-      checkedDocs: [...taruna.checkedDocs],
-      catatan: taruna.catatan,
-    });
-    setErrorMsg('');
-  }, [taruna]);
+  const canEdit = taruna ? canEditTarunaStatus(profile, taruna) : false;
+  const { form, setForm, errorMsg, setErrorMsg, toggleStage, toggleDoc } = useTarunaForm(taruna, canEdit);
 
   const [isXlViewport, setIsXlViewport] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches,
@@ -91,30 +57,6 @@ export function TarunaDetailDrawer({
 
   const isKepalaReadOnly = profile.role === 'kepala_smk';
   const isAdmin = canManageMasterData(profile);
-  const canEdit = canEditTarunaStatus(profile, taruna);
-
-  function toggleStage(field: 'rekeningAktif' | 'danaMasuk' | 'danaDitarik') {
-    if (!canEdit || !form) return;
-    const next = applyStageToggle(
-      {
-        rekeningAktif: Boolean(form.rekeningAktif),
-        danaMasuk: Boolean(form.danaMasuk),
-        danaDitarik: Boolean(form.danaDitarik),
-      },
-      field,
-      !form[field],
-    );
-    setForm({ ...form, ...next });
-  }
-
-  function toggleDoc(docId: string) {
-    if (!canEdit || !form) return;
-    const current = form.checkedDocs ?? [];
-    const next = current.includes(docId)
-      ? current.filter((d) => d !== docId)
-      : [...current, docId];
-    setForm({ ...form, checkedDocs: next });
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -22,6 +22,7 @@ import {
   extractClassOptions,
 } from './analytics';
 import { KANAL_PENCAIRAN_OPTIONS, Taruna, UserProfile } from './types';
+import { getTableEmptyStateCopy, getTableResultStatusText } from '../components/tarunaTableStatus';
 
 function makeTaruna(overrides: Partial<Taruna> = {}): Taruna {
   return {
@@ -234,6 +235,40 @@ test('nomor rekening terisi tidak mengaktifkan status rekening saat impor CSV', 
   assert.equal(payload.rekeningAktif, false);
   assert.equal(payload.danaMasuk, false);
   assert.equal(payload.danaDitarik, false);
+});
+
+test('table result status and empty-state copy describe the cause', () => {
+  assert.equal(
+    getTableResultStatusText({ filteredCount: 76, totalCount: 76, searchQuery: '' }),
+    'Total 76 taruna',
+  );
+  assert.equal(
+    getTableResultStatusText({ filteredCount: 18, totalCount: 76, searchQuery: '' }),
+    'Menampilkan 18 dari 76 taruna',
+  );
+  assert.equal(
+    getTableResultStatusText({ filteredCount: 0, totalCount: 76, searchQuery: ' Budi ' }),
+    '0 hasil untuk “Budi” dari 76 taruna',
+  );
+  assert.equal(
+    getTableResultStatusText({ filteredCount: 0, totalCount: 76, searchQuery: '' }),
+    '0 hasil filter dari 76 taruna',
+  );
+  assert.deepEqual(getTableEmptyStateCopy(0, ''), {
+    title: 'Belum ada data taruna',
+    detail: 'Gunakan Tambah Taruna atau Impor CSV untuk mulai mencatat.',
+    showReset: false,
+  });
+  assert.deepEqual(getTableEmptyStateCopy(76, 'Budi'), {
+    title: 'Tidak ada hasil untuk “Budi”',
+    detail: 'Periksa ejaan nama, kelas, atau wali kelas, lalu coba lagi.',
+    showReset: true,
+  });
+  assert.deepEqual(getTableEmptyStateCopy(76, ''), {
+    title: 'Tidak ada taruna dengan filter ini',
+    detail: 'Longgarkan filter atau tampilkan semua taruna.',
+    showReset: true,
+  });
 });
 
 test('parseTarunaCsv reads quoted fields containing newlines', () => {
