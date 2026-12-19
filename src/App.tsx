@@ -22,6 +22,12 @@ import { UsersManagementModal } from './components/UsersManagementModal';
 import { computeDanaTertundaBuckets, computeKompetensiRecap, computeKpiSummary, extractClassOptions } from './pip/analytics';
 import { exportTarunaToCsv } from './pip/csv';
 import {
+  isSameProfile,
+  readCachedProfile,
+  readStoredSessionUserId,
+  writeCachedProfile,
+} from './pip/profileCache';
+import {
   isBootstrappedAdminEmail,
   matchesStageFilter,
   matchesTarunaSearch,
@@ -37,81 +43,6 @@ import {
 interface ToastState {
   type: 'success' | 'error';
   message: string;
-}
-
-const PROFILE_CACHE_KEY = 'pip_cached_profile_v1';
-const VALID_ROLES = new Set<UserRole>(['admin', 'kepala_smk', 'wali_kelas', 'pending']);
-
-function readStoredSessionUserId(): string | null {
-  try {
-    for (let i = 0; i < window.localStorage.length; i += 1) {
-      const key = window.localStorage.key(i);
-      if (!key || !key.startsWith('sb-') || !key.endsWith('-auth-token')) continue;
-      const raw = window.localStorage.getItem(key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw) as { user?: { id?: unknown } };
-      if (typeof parsed?.user?.id === 'string' && parsed.user.id.length > 0) {
-        return parsed.user.id;
-      }
-    }
-  } catch {
-    // Abaikan jika localStorage tidak tersedia atau isi rusak.
-  }
-  return null;
-}
-
-function readCachedProfile(expectedUid: string | null): UserProfile | null {
-  if (!expectedUid) return null;
-  try {
-    const raw = window.localStorage.getItem(PROFILE_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<UserProfile>;
-    if (
-      parsed.uid !== expectedUid ||
-      typeof parsed.email !== 'string' ||
-      typeof parsed.displayName !== 'string' ||
-      typeof parsed.assignedClass !== 'string' ||
-      !parsed.role ||
-      !VALID_ROLES.has(parsed.role)
-    ) {
-      return null;
-    }
-    return {
-      uid: parsed.uid,
-      email: parsed.email,
-      displayName: parsed.displayName,
-      role: parsed.role,
-      assignedClass: parsed.assignedClass,
-      createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : '',
-      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedProfile(next: UserProfile | null): void {
-  try {
-    if (!next) {
-      window.localStorage.removeItem(PROFILE_CACHE_KEY);
-    } else {
-      window.localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(next));
-    }
-  } catch {
-    // Abaikan jika penyimpanan browser penuh atau diblokir.
-  }
-}
-
-function isSameProfile(a: UserProfile | null, b: UserProfile): boolean {
-  return (
-    a !== null &&
-    a.uid === b.uid &&
-    a.email === b.email &&
-    a.displayName === b.displayName &&
-    a.role === b.role &&
-    a.assignedClass === b.assignedClass &&
-    a.updatedAt === b.updatedAt
-  );
 }
 
 export default function App() {

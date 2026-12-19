@@ -76,7 +76,7 @@ export function enforceStageInvariants(state: {
   danaDitarik: boolean;
 } {
   const danaDitarik = Boolean(state.danaDitarik);
-  const danaMasuk = danaDitarik ? true : Boolean(state.danaMasuk) || Boolean(state.rekeningAktif);
+  const danaMasuk = danaDitarik ? true : Boolean(state.danaMasuk);
   const rekeningAktif = danaMasuk ? true : Boolean(state.rekeningAktif);
   return { rekeningAktif, danaMasuk, danaDitarik };
 }
@@ -251,15 +251,6 @@ export function canManageMasterData(profile: UserProfile | null): boolean {
 export function canEditTarunaStatus(profile: UserProfile | null, taruna: Taruna): boolean {
   if (!profile) return false;
   if (profile.role === 'admin') return true;
-  if (profile.role === 'wali_kelas') {
-    return Boolean(profile.assignedClass) && profile.assignedClass === taruna.kelas;
-  }
-  return false;
-}
-
-export function canReadTaruna(profile: UserProfile | null, taruna: Taruna): boolean {
-  if (!profile) return false;
-  if (profile.role === 'admin' || profile.role === 'kepala_smk') return true;
   if (profile.role === 'wali_kelas') {
     return Boolean(profile.assignedClass) && profile.assignedClass === taruna.kelas;
   }

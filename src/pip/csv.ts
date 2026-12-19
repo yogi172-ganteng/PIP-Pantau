@@ -82,22 +82,25 @@ export function parseCsvNominal(raw: string): number {
   if (!cleaned) {
     return DEFAULT_NOMINAL_PIP;
   }
+  if (cleaned.startsWith('-')) {
+    return -1;
+  }
 
-  let integerValue = 0;
+  let integerValue = Number.NaN;
   if (/^\d+(,\d{3})+$/.test(cleaned)) {
     integerValue = Number.parseInt(cleaned.replace(/,/g, ''), 10);
   } else if (cleaned.includes(',')) {
     const wholePart = cleaned.split(',')[0].replace(/[^0-9]/g, '');
-    integerValue = wholePart ? Number.parseInt(wholePart, 10) : 0;
+    integerValue = wholePart ? Number.parseInt(wholePart, 10) : Number.NaN;
   } else if (/^\d+\.\d{1,2}$/.test(cleaned)) {
     integerValue = Math.round(Number.parseFloat(cleaned));
   } else {
     const digits = cleaned.replace(/[^0-9]/g, '');
-    integerValue = digits ? Number.parseInt(digits, 10) : 0;
+    integerValue = digits ? Number.parseInt(digits, 10) : Number.NaN;
   }
 
-  if (!Number.isFinite(integerValue) || integerValue <= 0) {
-    return DEFAULT_NOMINAL_PIP;
+  if (!Number.isFinite(integerValue) || integerValue < 0) {
+    return integerValue;
   }
   return Math.min(FIELD_LIMITS.nominalMax, Math.trunc(integerValue));
 }
@@ -187,7 +190,7 @@ export function parseTarunaCsv(csvText: string): CsvParseResult {
       waliKelas: getCell(idxWali),
       jurusan: normalizeJurusan(getCell(idxJurusan)),
       tahap: getCell(idxTahun) || DEFAULT_TAHUN_PENYALURAN,
-      nominal: Number.isFinite(nominalParsed) && nominalParsed > 0 ? nominalParsed : DEFAULT_NOMINAL_PIP,
+      nominal: nominalParsed,
       rekeningAktif: stages.rekeningAktif,
       noRekening: getCell(idxNoRek),
       tanggalAktivasi: getCell(idxTglAktif),

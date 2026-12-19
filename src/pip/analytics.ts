@@ -152,8 +152,4 @@ export function extractClassOptions(list: Pick<Taruna, 'kelas' | 'waliKelas'>[])
     });
 }
 
-export function extractAvailableClasses(list: Pick<Taruna, 'kelas' | 'waliKelas'>[]): string[] {
-  return extractClassOptions(list).map((item) => item.kelas);
-}
-
 

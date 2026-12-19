@@ -113,7 +113,16 @@ export async function handleLoginStatus(req: ApiRequest, res: ApiResponse): Prom
   }
 }
 
-export async function handleLogin(req: ApiRequest, res: ApiResponse): Promise<void> {
+export interface LoginDeps {
+  getAdminClient?: () => Pick<SupabaseClient, 'rpc'>;
+  createAuthClient?: () => Pick<SupabaseClient, 'auth'>;
+}
+
+export async function handleLogin(
+  req: ApiRequest,
+  res: ApiResponse,
+  deps: LoginDeps = {},
+): Promise<void> {
   if (!requirePost(req, res)) return;
   const body = readBodyObject(req);
   const email = normalizeLoginEmail(body.email);
@@ -123,7 +132,7 @@ export async function handleLogin(req: ApiRequest, res: ApiResponse): Promise<vo
     return;
   }
   try {
-    const rpc = getAdminClient();
+    const rpc = (deps.getAdminClient ?? getAdminClient)();
     const before = await rpc.rpc('pip_login_status', { p_email: email });
     if (before.error) throw before.error;
     const status = toLockStatus(before.data);
@@ -133,7 +142,8 @@ export async function handleLogin(req: ApiRequest, res: ApiResponse): Promise<vo
     }
 
     // Sign-in menempelkan token pengguna ke client — pakai client sekali pakai agar client service bersama tetap bersih.
-    const { data, error } = await createServiceClient().auth.signInWithPassword({ email, password });
+    const authClient = (deps.createAuthClient ?? createServiceClient)();
+    const { data, error } = await authClient.auth.signInWithPassword({ email, password });
     if (error || !data.session) {
       const authError = error as { code?: string; message?: string } | null;
       const code = String(authError?.code ?? '');

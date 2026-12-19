@@ -4,8 +4,8 @@
 Aplikasi ini memakai **Supabase** (PostgreSQL, Supabase Auth, Realtime) dan
 siap dideploy ke Vercel dengan serverless function di `api/auth/`.
 
-Yang sudah terverifikasi: `npm run lint` (`tsc --noEmit && eslint .`),
-`npm run build`, dan 19 unit test (`npm test`).
+Yang sudah terverifikasi: `npm run lint` (`tsc --noEmit`),
+`npm run build`, dan 23 unit test (`npm test`).
 
 ## 1. Supabase
 1. Buat project Supabase baru.

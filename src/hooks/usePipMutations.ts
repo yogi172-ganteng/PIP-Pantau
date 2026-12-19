@@ -337,6 +337,9 @@ export function useTarunaMutations({
           'Hapus Kolektif',
           `Menghapus ${deleteTarget.ids.length} data Taruna terpilih.`,
         );
+        if (selectedTarunaId && deleteTarget.ids.includes(selectedTarunaId)) {
+          setSelectedTarunaId(null);
+        }
         showToast('success', `${deleteTarget.ids.length} data Taruna dihapus.`);
       }
     } catch (error) {

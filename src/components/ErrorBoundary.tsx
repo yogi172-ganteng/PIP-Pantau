@@ -17,17 +17,8 @@ export class ErrorBoundary extends React.Component<
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     let readable = error.message || 'Terjadi kesalahan pada aplikasi.';
-    try {
-      const parsed = JSON.parse(error.message) as { error?: string; operationType?: string };
-      if (parsed.error) {
-        if (parsed.error.toLowerCase().includes('permission')) {
-          readable = 'Akses ditolak oleh kebijakan keamanan Supabase. Periksa peran akun Anda atau hubungi Admin.';
-        } else {
-          readable = parsed.error;
-        }
-      }
-    } catch {
-      // Bukan JSON terstruktur
+    if (readable.toLowerCase().includes('permission')) {
+      readable = 'Akses ditolak oleh kebijakan keamanan Supabase. Periksa peran akun Anda atau hubungi Admin.';
     }
     return { hasError: true, message: readable };
   }

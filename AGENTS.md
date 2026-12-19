@@ -17,7 +17,7 @@ Aplikasi pemantauan penyaluran PIP SMK Maritim Nusantara Kupang berbasis **Supab
 
 ## Verification
 Sebelum menutup perubahan kode:
-1. `npm run lint` (saat ini efektif `tsc --noEmit`; lihat keterbatasan ESLint di [docs/GUARDS.md](docs/GUARDS.md)).
+1. `npm run lint` (menjalankan `tsc --noEmit`; ESLint dihapus karena `typescript-eslint` belum mendukung TypeScript 7 — lihat [docs/GUARDS.md](docs/GUARDS.md)).
 2. `npm test` (unit test domain, lockout, dan auth helper).
 3. `npm run build` (jika menyentuh frontend/bundling; pastikan tidak ada regresi bundle).
 

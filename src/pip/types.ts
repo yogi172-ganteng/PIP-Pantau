@@ -43,17 +43,6 @@ export const CHECKLIST_DOCS: readonly ChecklistDocItem[] = [
   { id: 'biodata_rapor', label: 'Copy Biodata Rapor' },
 ] as const;
 
-export const LEGACY_DUMMY_DOC_IDS: readonly string[] = [
-  'dummy-1',
-  'dummy-2',
-  'dummy-3',
-  'dummy-4',
-  'dummy-5',
-  'seed-1',
-  'seed-2',
-  'seed-3',
-] as const;
-
 export interface UserProfile {
   uid: string;
   email: string;

@@ -5,8 +5,8 @@ Daftar guard ini diturunkan dari bug, audit, dan refactor nyata di repo ini agar
 ## 1. Auth, Sesi, & Cache Profil (`src/App.tsx`, `server/authApi.ts`)
 | Guard | Masalah yang Dicegah | Referensi |
 | --- | --- | --- |
-| Cek key `sb-*-auth-token` di `localStorage` sebelum render blocker | Layar *"Memuat sesi Pantau PIP..."* muncul walau user belum login | [src/App.tsx](../src/App.tsx) |
-| Cache profil (`pip_cached_profile_v1`) wajib cocok `uid` & lolos validasi `role` | Dashboard kosong saat refresh / profil korup merusak state | [src/App.tsx](../src/App.tsx) |
+| Cek key `sb-*-auth-token` di `localStorage` sebelum render blocker | Layar *"Memuat sesi Pantau PIP..."* muncul walau user belum login | [src/pip/profileCache.ts](../src/pip/profileCache.ts), `src/pip/profileCache.test.ts` |
+| Cache profil (`pip_cached_profile_v1`) wajib cocok `uid` & lolos validasi `role` | Dashboard kosong saat refresh / profil korup merusak state | [src/pip/profileCache.ts](../src/pip/profileCache.ts), `src/pip/profileCache.test.ts` |
 | Hapus cache profil saat `!session?.user`, `SIGNED_OUT`, atau email belum terverifikasi | Sisa profil akun lama terbawa ke sesi berikutnya | [src/App.tsx](../src/App.tsx) |
 | Tahan `usePipData(authUser ? profile : null)` sampai sesi terkonfirmasi | Request tabel/Realtime 401 sebelum token selesai direstore/refresh | [src/App.tsx](../src/App.tsx), [src/hooks/usePipData.ts](../src/hooks/usePipData.ts) |
 | Abaikan `TOKEN_REFRESHED` saat `loadedProfileUidRef.current === user.id` | Dashboard hilang sesaat & Realtime reconnect tiap balik tab | [src/App.tsx](../src/App.tsx) |
@@ -33,24 +33,25 @@ Daftar guard ini diturunkan dari bug, audit, dan refactor nyata di repo ini agar
 ## 3. Domain PIP & CSV (`src/pip/`)
 | Guard | Masalah yang Dicegah | Test Penjaga |
 | --- | --- | --- |
-| Hierarki 3 tahap selalu lewat `enforceStageInvariants` / `applyStageToggle` | Kombinasi mustahil (`danaDitarik=true` tapi `danaMasuk=false`) | `enforceStageInvariants and applyStageToggle preserve 3-stage hierarchy` |
+| Hierarki 3 tahap selalu lewat `enforceStageInvariants` / `applyStageToggle`; menyalakan `rekeningAktif` tidak otomatis menyalakan `danaMasuk` | Kombinasi mustahil (`danaDitarik=true` tapi `danaMasuk=false`) atau tahap 1 terlewati otomatis | `enforceStageInvariants and applyStageToggle preserve 3-stage hierarchy` |
 | Nomor rekening terisi saat impor CSV **tidak** otomatis menyalakan `rekeningAktif` | Data mentah rekening menggelembungkan metrik aktivasi | `nomor rekening terisi tidak mengaktifkan status rekening saat impor CSV` |
 | Pencarian tabel (`matchesTarunaSearch`) tidak mencocokkan NISN | Bocornya NISN lewat inferensi pencarian | `matchesTarunaSearch hides NISN from table search matching` |
 | Aging hanya menghitung taruna dengan `danaMasuk && !danaDitarik` | Salah hitung tunggakan untuk dana yang belum masuk atau sudah ditarik | `aging hanya menghitung dana masuk yang belum ditarik` |
 | Parser CSV harus mendukung newline di dalam kutip ganda & deteksi NISN duplikat | Baris terpotong / duplikasi impor diam-diam | `parseTarunaCsv reads quoted fields containing newlines`, `findDuplicateNisns reports each repeated NISN once and ignores blanks` |
 | Ekspor CSV wajib mengutip `\r` dan menetralkan awalan formula spreadsheet (`=`, `+`, `-`, `@`, tab, `\r`) pada nilai string | Formula injection di Excel/Sheets & baris rusak karena carriage return | `exportTarunaToCsv menetralkan formula spreadsheet dan mengutip carriage return` |
+| `parseCsvNominal` hanya memakai default `1800000` saat sel kosong; nilai `0` dipertahankan, nilai negatif / non-angka diteruskan agar ditolak `validateTarunaInput` | Nominal `0` atau salah ketik diam-diam menggelembung jadi Rp 1.800.000 | `validateTarunaInput rejects invalid NISN and enforces limits` |
 | Kanal pencairan mempertahankan `Teller Bank BNI` & `Kartu ATM / Debit SimPel` | Hilangnya opsi bank aktif | `kanal pencairan menyediakan Teller Bank BNI dan Kartu ATM / Debit SimPel` |
 | `SUPABASE_AUTH_USERS_URL` harus menuju URL dashboard (`/auth/providers`), bukan `/auth/v1/users` | Link bantuan admin mengembalikan JSON 401 di browser | [src/supabase.ts](../src/supabase.ts) |
 
 ## 4. Tooling & Risiko Terbuka yang Perlu Diingat
-- **ESLint saat ini tanpa aturan**: [eslint.config.js](../eslint.config.js) hanya memuat `ignores`, sehingga `npm run lint` efektif hanya menjalankan `tsc --noEmit`. Jangan menganggap lolos lint berarti lolos aturan React Hooks / unused vars.
+- **Tanpa ESLint untuk sementara**: dependency `eslint` dan `eslint.config.js` dihapus karena `typescript-eslint@8.76.0` belum mendukung `typescript@7.0.2` (`<6.1.0`). Saat ini `npm run lint` hanya menjalankan `tsc --noEmit` — tinjau dependency `useEffect` secara manual sampai `typescript-eslint` mendukung TS 7.
 - **Line ending campuran (CRLF/LF)**: beberapa file TSX (mis. `src/App.tsx`, `src/components/UsersManagementModal.tsx`) memakai CRLF. Pertahankan EOL asli agar diff tidak membengkak.
 - **Script lintas OS**: hindari perintah POSIX (`rm -rf`) di `package.json`; gunakan `node -e` seperti pada `clean`.
 - **Ukuran bundle & Vite config**: `vite build` memberi warning non-blocking untuk `__dirname` di [vite.config.ts](../vite.config.ts) dan chunk JS utama > 500 kB.
 
 ## 5. Checklist Sebelum Commit / Rilis
 - [ ] `npm run lint` exit 0.
-- [ ] `npm test` seluruh test lulus (saat ini 19/19).
+- [ ] `npm test` seluruh test lulus (saat ini 23/23).
 - [ ] `npm run build` exit 0 (saat ada perubahan UI/build).
 - [ ] Pastikan migrasi `0004_audit_must_fix.sql` sudah dijalankan di Supabase SQL Editor bersamaan dengan deploy versi terbaru.
 - [ ] Bila mengubah RLS/SQL: verifikasi di Supabase untuk peran `admin`, `wali_kelas`, dan `kepala_smk` (khususnya `taruna_nisn` dan `auditLogs`).

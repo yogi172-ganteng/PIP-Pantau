@@ -5,7 +5,6 @@ import {
   buildTarunaPayload,
   canEditTarunaStatus,
   canManageMasterData,
-  canReadTaruna,
   enforceStageInvariants,
   formatThousandDots,
   isBootstrappedAdminEmail,
@@ -18,10 +17,9 @@ import {
   computeDanaTertundaBuckets,
   computeKompetensiRecap,
   computeKpiSummary,
-  extractAvailableClasses,
   extractClassOptions,
 } from './analytics';
-import { KANAL_PENCAIRAN_OPTIONS, Taruna, UserProfile } from './types';
+import { DEFAULT_NOMINAL_PIP, KANAL_PENCAIRAN_OPTIONS, Taruna, UserProfile } from './types';
 import { getTableEmptyStateCopy, getTableResultStatusText } from '../components/tarunaTableStatus';
 
 function makeTaruna(overrides: Partial<Taruna> = {}): Taruna {
@@ -76,8 +74,12 @@ test('enforceStageInvariants and applyStageToggle preserve 3-stage hierarchy', (
     { rekeningAktif: true, danaMasuk: false, danaDitarik: false },
   );
   assert.deepEqual(
+    enforceStageInvariants({ rekeningAktif: true, danaMasuk: false, danaDitarik: false }),
+    { rekeningAktif: true, danaMasuk: false, danaDitarik: false },
+  );
+  assert.deepEqual(
     applyStageToggle({ rekeningAktif: false, danaMasuk: false, danaDitarik: false }, 'rekeningAktif', true),
-    { rekeningAktif: true, danaMasuk: true, danaDitarik: false },
+    { rekeningAktif: true, danaMasuk: false, danaDitarik: false },
   );
 });
 
@@ -134,6 +136,22 @@ test('validateTarunaInput rejects invalid NISN and enforces limits', () => {
   assert.equal(parseCsvNominal('Rp 1.800.000,00'), 1800000);
   assert.equal(parseCsvNominal('1800000.50'), 1800001);
   assert.equal(parseCsvNominal('1,800,000'), 1800000);
+  assert.equal(parseCsvNominal(''), DEFAULT_NOMINAL_PIP);
+  assert.equal(parseCsvNominal('0'), 0);
+  assert.equal(parseCsvNominal('-50000'), -1);
+  assert.ok(Number.isNaN(parseCsvNominal('tidak-valid')));
+
+  const badNominalCsv = [
+    'Nama,NISN,Kelas,Nominal',
+    'Nol Taruna,0081234561,XI NKPI 1,0',
+    'Minus Taruna,0081234562,XI NKPI 1,-50000',
+    'Rusak Taruna,0081234563,XI NKPI 1,abc',
+  ].join('\n');
+  const badNominalResult = parseTarunaCsv(badNominalCsv);
+  assert.equal(badNominalResult.validRows.length, 1);
+  assert.equal(badNominalResult.validRows[0].nominal, 0);
+  assert.equal(badNominalResult.errors.length, 2);
+  assert.ok(badNominalResult.errors.every((e) => e.message.includes('Nominal')));
 });
 
 test('matchesTarunaSearch hides NISN from table search matching', () => {
@@ -162,10 +180,8 @@ test('RBAC helpers enforce admin, kepala_smk read-only, and wali_kelas class sco
   assert.equal(canManageMasterData(admin), true);
   assert.equal(canManageMasterData(kepala), false);
   assert.equal(canEditTarunaStatus(kepala, tarunaA), false);
-  assert.equal(canReadTaruna(kepala, tarunaB), true);
   assert.equal(canEditTarunaStatus(wali, tarunaA), true);
   assert.equal(canEditTarunaStatus(wali, tarunaB), false);
-  assert.equal(canReadTaruna(wali, tarunaB), false);
 });
 
 test('CSV parser and exporter handle valid rows, errors, and round-trip', () => {
@@ -367,14 +383,14 @@ test('analytics helpers compute KPI accurately', () => {
   assert.equal(kpi.danaMasukCount, 1);
   assert.equal(kpi.danaDitarikCount, 1);
 
-  const classes = extractAvailableClasses([
+  const classes = extractClassOptions([
     makeTaruna({ kelas: 'XII TKN 2' }),
     makeTaruna({ kelas: ' XI NKPI 1 ' }),
     makeTaruna({ kelas: 'XI NKPI 1' }),
     makeTaruna({ kelas: 'X NKN 10' }),
     makeTaruna({ kelas: 'X NKN 2' }),
     makeTaruna({ kelas: '   ' }),
-  ]);
+  ]).map((item) => item.kelas);
   assert.deepEqual(classes, ['X NKN 2', 'X NKN 10', 'XI NKPI 1', 'XII TKN 2']);
 
   const classOptions = extractClassOptions([

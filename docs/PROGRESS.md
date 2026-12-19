@@ -31,15 +31,13 @@ Diperbarui: `2026-12-19`.
 ## 3. Backlog Saran (Prioritas Menurun)
 
 ### Prioritas Tinggi (Cegah Bug Berulang & Regresi Keamanan)
-1. **Perluas unit test untuk cache profil & `handleLogin`**:
-   - Uji helper `readStoredSessionUserId`, `readCachedProfile`, `isSameProfile` (ekstrak ke modul kecil) dan tambah mock-client test untuk `handleLogin` (lockout, salah sandi, reset counter). *(Test `mapCreateUserError` & guard awal `handleCreateStaff` sudah selesai.)*
-2. **Aktifkan aturan ESLint nyata**:
-   - Lengkapi [eslint.config.js](../eslint.config.js) dengan rules TypeScript & React Hooks agar bug dependency `useEffect` (seperti churn Realtime atau stale closure) tertangkap otomatis sebelum commit.
-3. **Audit temuan *should-fix* dari `/ponytail-audit`**:
-   - Bersihkan `selectedTarunaId` saat bulk delete di [usePipMutations.ts](../src/hooks/usePipMutations.ts).
-   - Perbaiki `parseCsvNominal` agar nilai `0` / negatif tidak diam-diam berubah menjadi `1800000`.
-   - Konfirmasi aturan bisnis `rekeningAktif` otomatis mengaktifkan `danaMasuk` di [src/pip/schema.ts](../src/pip/schema.ts).
-   - Hapus kode mati (`JSON.parse` di `ErrorBoundary.tsx`, `LEGACY_DUMMY_DOC_IDS` di `types.ts`, branch `'not confirmed'` & `preCheck` duplikat di `AuthGate.tsx`).
+1. ~~**Perluas unit test untuk cache profil & `handleLogin`**~~ *(Selesai: [profileCache.ts](../src/pip/profileCache.ts), [profileCache.test.ts](../src/pip/profileCache.test.ts), dan test `handleLogin` di [authApi.test.ts](../server/authApi.test.ts).)*
+2. ~~**Bersihkan konfigurasi ESLint no-op**~~ *(Selesai: `eslint` & `eslint.config.js` dihapus karena `typescript-eslint` belum mendukung TS 7; pasang kembali setelah dukungan TS 7 tersedia.)*
+3. ~~**Audit temuan *should-fix* dari `/ponytail-audit`**~~ *(Semua #6–#12 selesai.)*
+   - ~~Bersihkan `selectedTarunaId` saat bulk delete di [usePipMutations.ts](../src/hooks/usePipMutations.ts).~~ *(Selesai.)*
+   - ~~Perbaiki `parseCsvNominal` agar nilai `0` / negatif tidak diam-diam berubah menjadi `1800000`.~~ *(Selesai.)*
+   - ~~Konfirmasi aturan bisnis `rekeningAktif` otomatis mengaktifkan `danaMasuk` di [src/pip/schema.ts](../src/pip/schema.ts).~~ *(Selesai: Opsi B — dipisahkan agar `rekeningAktif` tidak menyalakan `danaMasuk`.)*
+   - ~~Hapus kode mati (`JSON.parse` di `ErrorBoundary.tsx`, `LEGACY_DUMMY_DOC_IDS` di `types.ts`, `extractAvailableClasses` di `analytics.ts`, `canReadTaruna` di `schema.ts`).~~ *(Selesai. Tersisa opsional nice-to-have #13–#16.)*
 
 ### Prioritas Sedang (Stabilitas & Kesiapan Operasional)
 4. **Siapkan remote Git & CI minimal**:

@@ -28,7 +28,8 @@ Catatan: tidak ada promosi admin otomatis saat login pertama (`BOOTSTRAPPED_ADMI
    - Jurusan: `Nautika Kapal Penangkapan Ikan`, `Teknika Kapal Niaga`, `Nautika Kapal Niaga`.
    - Tahap berhierarki: `rekeningAktif` → `danaMasuk` → `danaDitarik`.
      - Menyalakan `danaDitarik` memastikan `danaMasuk` dan `rekeningAktif` aktif.
-     - Menyalakan `rekeningAktif` melalui `enforceStageInvariants` juga mengaktifkan `danaMasuk`.
+     - Menyalakan `danaMasuk` memastikan `rekeningAktif` aktif.
+     - Menyalakan `rekeningAktif` **tidak** otomatis menyalakan `danaMasuk` (sesuai constraint DB: rekening boleh aktif sambil menunggu dana masuk).
      - Mematikan `rekeningAktif` mereset ketiganya ke `false`.
      - Mematikan `danaMasuk` mereset `danaDitarik` ke `false` sambil mempertahankan `rekeningAktif`.
    - Kanal pencairan: `Teller Bank BNI`, `Kartu ATM / Debit SimPel`.
