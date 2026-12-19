@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './supabase';
@@ -39,15 +39,99 @@ interface ToastState {
   message: string;
 }
 
+const PROFILE_CACHE_KEY = 'pip_cached_profile_v1';
+const VALID_ROLES = new Set<UserRole>(['admin', 'kepala_smk', 'wali_kelas', 'pending']);
+
+function readStoredSessionUserId(): string | null {
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.startsWith('sb-') || !key.endsWith('-auth-token')) continue;
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as { user?: { id?: unknown } };
+      if (typeof parsed?.user?.id === 'string' && parsed.user.id.length > 0) {
+        return parsed.user.id;
+      }
+    }
+  } catch {
+    // Abaikan jika localStorage tidak tersedia atau isi rusak.
+  }
+  return null;
+}
+
+function readCachedProfile(expectedUid: string | null): UserProfile | null {
+  if (!expectedUid) return null;
+  try {
+    const raw = window.localStorage.getItem(PROFILE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<UserProfile>;
+    if (
+      parsed.uid !== expectedUid ||
+      typeof parsed.email !== 'string' ||
+      typeof parsed.displayName !== 'string' ||
+      typeof parsed.assignedClass !== 'string' ||
+      !parsed.role ||
+      !VALID_ROLES.has(parsed.role)
+    ) {
+      return null;
+    }
+    return {
+      uid: parsed.uid,
+      email: parsed.email,
+      displayName: parsed.displayName,
+      role: parsed.role,
+      assignedClass: parsed.assignedClass,
+      createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : '',
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedProfile(next: UserProfile | null): void {
+  try {
+    if (!next) {
+      window.localStorage.removeItem(PROFILE_CACHE_KEY);
+    } else {
+      window.localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Abaikan jika penyimpanan browser penuh atau diblokir.
+  }
+}
+
+function isSameProfile(a: UserProfile | null, b: UserProfile): boolean {
+  return (
+    a !== null &&
+    a.uid === b.uid &&
+    a.email === b.email &&
+    a.displayName === b.displayName &&
+    a.role === b.role &&
+    a.assignedClass === b.assignedClass &&
+    a.updatedAt === b.updatedAt
+  );
+}
+
 export default function App() {
-  const [authReady, setAuthReady] = useState(false);
+  const [initialAuth] = useState(() => {
+    const uid = readStoredSessionUserId();
+    return { uid, profile: readCachedProfile(uid) };
+  });
+  const [authReady, setAuthReady] = useState(() => !initialAuth.uid);
   const [authUser, setAuthUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(initialAuth.profile);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [offlineBanner, setOfflineBanner] = useState(false);
 
-  const { tarunaList, auditLogs, usersList, clearPipData } = usePipData(profile);
+  const loadedProfileUidRef = useRef<string | null>(initialAuth.profile?.uid ?? null);
+  const profileReqIdRef = useRef(0);
+
+  // Tahan query data + realtime sampai sesi Supabase terkonfirmasi (hindari request token kedaluwarsa).
+  const activeProfile = authUser ? profile : null;
+  const { tarunaList, auditLogs, usersList, clearPipData } = usePipData(activeProfile);
 
   const [activeNav, setActiveNav] = useState<NavSection>('rekap');
   const [searchQuery, setSearchQuery] = useState('');
@@ -78,22 +162,33 @@ export default function App() {
     setOfflineBanner(!isSupabaseConfigured);
   }, []);
 
-  const loadOrBootstrapProfile = useCallback(async (user: User) => {
-    setProfileError(null);
-    setProfileLoading(true);
+  const loadOrBootstrapProfile = useCallback(async (user: User, options?: { background?: boolean }) => {
+    const background = Boolean(options?.background);
+    const reqId = ++profileReqIdRef.current;
+    if (!background) {
+      setProfileError(null);
+      setProfileLoading(true);
+    }
     try {
       const { data, error } = await supabase
         .from('users')
         .select('*')
         .eq('uid', user.id)
         .maybeSingle();
+      if (reqId !== profileReqIdRef.current) return;
       if (error) throw error;
       if (data) {
-        setProfile(data as UserProfile);
+        const fresh = data as UserProfile;
+        loadedProfileUidRef.current = fresh.uid;
+        writeCachedProfile(fresh);
+        setProfileError(null);
+        setProfile((prev) => (isSameProfile(prev, fresh) ? prev : fresh));
         return;
       }
 
       if (!user.email_confirmed_at) {
+        loadedProfileUidRef.current = null;
+        writeCachedProfile(null);
         setProfile(null);
         await supabase.auth.signOut();
         return;
@@ -113,33 +208,60 @@ export default function App() {
         updatedAt: nowIso,
       };
       const { error: insertError } = await supabase.from('users').insert(newProfile);
+      if (reqId !== profileReqIdRef.current) return;
       if (insertError) throw insertError;
+      loadedProfileUidRef.current = newProfile.uid;
+      writeCachedProfile(newProfile);
+      setProfileError(null);
       setProfile(newProfile);
     } catch (error) {
+      if (reqId !== profileReqIdRef.current) return;
       const detail = error instanceof Error ? error.message : JSON.stringify(error);
       console.error('Gagal memuat profil:', detail);
-      setProfileError(detail.slice(0, 300));
+      if (!background) {
+        setProfileError(detail.slice(0, 300));
+      }
     } finally {
-      setProfileLoading(false);
+      if (!background && reqId === profileReqIdRef.current) {
+        setProfileLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    let deferTimer: number | undefined;
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      window.clearTimeout(deferTimer);
       const user = session?.user ?? null;
       setAuthUser(user);
       setAuthReady(true);
       if (!user) {
+        // Batalkan request profil yang masih berjalan agar tidak menimpa state setelah keluar.
+        profileReqIdRef.current += 1;
+        loadedProfileUidRef.current = null;
+        writeCachedProfile(null);
         setProfile(null);
+        setProfileLoading(false);
         setProfileError(null);
         clearPipData();
         return;
       }
-      void loadOrBootstrapProfile(user);
+
+      const alreadyLoaded = loadedProfileUidRef.current === user.id;
+      if (event === 'TOKEN_REFRESHED' && alreadyLoaded) {
+        return;
+      }
+
+      deferTimer = window.setTimeout(() => {
+        void loadOrBootstrapProfile(user, { background: alreadyLoaded });
+      }, 0);
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(deferTimer);
+      subscription.unsubscribe();
+    };
   }, [loadOrBootstrapProfile, clearPipData]);
 
   const filteredTaruna = useMemo(() => {
@@ -206,17 +328,17 @@ export default function App() {
     showToast('success', `Berhasil mengekspor ${filteredTaruna.length} baris ke CSV.`);
   }
 
-  if (!authReady || profileLoading) {
+  if (!profile && (!authReady || profileLoading)) {
     return (
       <div className="min-h-screen bg-[#F7F6F2] flex items-center justify-center p-6">
         <div className="bg-white border border-[#E5E2DC] rounded-xl px-6 py-4 text-sm text-[#4A5A63]">
-          Memuat sesi Pantau PIP...
+          Memuat profil Pantau PIP...
         </div>
       </div>
     );
   }
 
-  if (profileError && authUser) {
+  if (profileError && authUser && !profile) {
     return (
       <div className="min-h-screen bg-[#F7F6F2] flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border border-[#E5E2DC] rounded-2xl p-8 space-y-4">
@@ -243,7 +365,7 @@ export default function App() {
     );
   }
 
-  if (!authUser || !profile) {
+  if (!profile) {
     return <AuthGate />;
   }
 
