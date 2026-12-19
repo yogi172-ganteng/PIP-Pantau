@@ -3,14 +3,14 @@
 Diperbarui: `2026-12-19`.
 
 ## 1. Snapshot Saat Ini
-- **Branch**: `master` (belum ada remote git).
-- **Commit terakhir**: `820ae2c` (`fix: selesaikan seluruh should-fix audit (#6-#12) dan hapus kode mati`).
-- **Deploy produksi**: `https://pip-pantau.vercel.app` (terakhir dideploy dari `4e86cc6`, SQL `0004` sudah dijalankan; migrasi aditif `0005_login_attempts_index.sql` opsional/aman dijalankan kapan saja).
-- **Perubahan belum di-commit (nice-to-have #13–#16)**:
-  - [AuthGate.tsx](../src/components/AuthGate.tsx) (#13) — hapus `preCheck` ganda saat submit & branch mati `'not confirmed'`.
-  - [batch.ts](../src/pip/batch.ts), [batch.test.ts](../src/pip/batch.test.ts), [usePipData.ts](../src/hooks/usePipData.ts) (#14) — refetch Realtime selektif per tabel berubah.
-  - [0005_login_attempts_index.sql](../supabase/migrations/0005_login_attempts_index.sql) (#15) — index aditif `"lastUpdatedAt" desc` pada `loginAttempts`.
-  - [usePipMutations.ts](../src/hooks/usePipMutations.ts) (#16) — chunking lookup NISN duplikat per 200 baris.
+- **Branch**: `main` (terhubung ke `https://github.com/yogi172-ganteng/PIP-Pantau`; versi Firebase lama diarsipkan di `archive-firebase`).
+- **Commit terakhir**: `b958847` (`chore: selesaikan nice-to-have audit (#13-#16) dan test red-green`).
+- **Deploy produksi**: `https://pip-pantau.vercel.app` (live dari `b958847`; seluruh migrasi `0001`–`0005` sudah dijalankan).
+- **Perubahan belum di-commit**:
+  - `.gitattributes` — seragamkan EOL ke LF.
+  - `README.md` — panduan ringkas operator/developer.
+  - `vite.config.ts` — ganti `__dirname` → `import.meta.dirname`.
+  - `src/App.tsx` — lazy-load `AuditLogSection`, `TarunaModals`, dan `UsersManagementModal`.
 
 ## 2. Tonggak Selesai
 - `e08b256` — Fondasi PIP-Pantau + perbaikan aksesibilitas & dashboard.
@@ -27,6 +27,7 @@ Diperbarui: `2026-12-19`.
 - `7423a7c` — Optimasi loading sesi/profil (*stale-while-revalidate*, skip `TOKEN_REFRESHED`, tahan `usePipData` sampai `authUser` ada) + tambah `AGENTS.md`, `docs/PRD.md`, `docs/GUARDS.md`, dan `docs/PROGRESS.md`.
 - `4e86cc6` — Must-fix audit #1–#5 (`0004_audit_must_fix.sql`, RPC atomik, `pip_login_failure` atomik, cabut `anon` SELECT, `mapCreateUserError`, escaping formula CSV). Dideploy ke `https://pip-pantau.vercel.app`.
 - `820ae2c` — Should-fix audit #6–#12 (clear `selectedTarunaId` bulk delete, `parseCsvNominal`, pisahkan `rekeningAktif` dari `danaMasuk`, hapus ESLint no-op, ekstrak & test `profileCache` + `handleLogin`, hapus kode mati `ErrorBoundary` / `LEGACY_DUMMY_DOC_IDS` / `extractAvailableClasses` / `canReadTaruna`).
+- `b958847` — Nice-to-have audit #13–#16 (`AuthGate` cleanup, Realtime selective refetch via `createDirtyTableBatcher`, index `0005_login_attempts_index.sql`, chunking NISN 200 baris via `chunkItems`, dan backup GitHub `main` + `archive-firebase`).
 
 ## 3. Backlog Saran (Prioritas Menurun)
 
@@ -49,15 +50,11 @@ Diperbarui: `2026-12-19`.
    - Beri log/peringatan jelas saat `SUPABASE_URL` atau `SUPABASE_SERVICE_ROLE_KEY` belum terisi sebelum request pertama masuk.
 
 ### Prioritas Rendah (Perapian Teknis)
-7. **Hilangkan warning build Vite**:
-   - Ganti `__dirname` di [vite.config.ts](../vite.config.ts) dengan `import.meta.dirname`.
-   - Pertimbangkan `lazy` / `codeSplitting` untuk menekan chunk JS utama di bawah 500 kB (mis. modal jarang dipakai seperti `UsersManagementModal` & `ImportCsvModal`).
-8. **Seragamkan line ending (`.gitattributes`)**:
-   - Tambahkan `.gitattributes` (`* text=auto eol=lf`) supaya tidak muncul warning LF/CRLF dan diff lintas Windows/Linux tetap bersih.
-9. **Tambahkan `README.md` singkat**:
-   - Cukup ringkasan 10–15 baris cara jalankan lokal (`npm run dev`, `npm test`) dengan tautan ke `AGENTS.md`, `DEPLOY.md`, dan `docs/`.
-10. **Pecah file UI besar bila mulai sulit dirawat**:
-    - Pantau [TarunaTableSection.tsx](../src/components/TarunaTableSection.tsx) (676 baris) dan [TarunaDetailDrawer.tsx](../src/components/TarunaDetailDrawer.tsx) (537 baris); pecah hanya saat ada perubahan fitur besar di area tersebut.
+7. ~~**Hilangkan warning build Vite**~~ *(Selesai: `__dirname` diganti `import.meta.dirname` dan modal/audit di-lazy-load di `src/App.tsx`.)*
+8. ~~**Seragamkan line ending (`.gitattributes`)**~~ *(Selesai.)*
+9. ~~**Tambahkan `README.md` singkat**~~ *(Selesai.)*
+10. **Pantau dukungan TypeScript 7 di `typescript-eslint`**:
+    - Per `2026-12-19`, baik `latest` (`8.76.0`) maupun `canary` (`8.76.1-alpha.19`) masih membatasi `typescript: '>=4.8.4 <6.1.0'`. Pasang kembali ESLint setelah dukungan TS 7 rilis resmi.
 
 ## 4. Log Keputusan Penting (Ringkas)
 - **Supabase Auth lewat endpoint server (`/api/auth/login`)**: dipilih agar brute-force lockout tersimpan di Postgres (`loginAttempts`) dan tidak bergantung memori instance serverless.

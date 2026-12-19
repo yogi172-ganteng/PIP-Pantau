@@ -1,24 +1,32 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { usePipData } from './hooks/usePipData';
 import { useStaffMutations, useTarunaMutations, type DeleteTarget } from './hooks/usePipMutations';
 import { AuthGate, PendingAccessView } from './components/AuthGate';
-import { AuditLogSection } from './components/AuditLogSection';
+const AuditLogSection = lazy(() =>
+  import('./components/AuditLogSection').then((m) => ({ default: m.AuditLogSection })),
+);
 import { DanaTertundaAging } from './components/DanaTertundaAging';
 import { CatatanTarunaSection } from './components/CatatanTarunaSection';
 import { KompetensiRecapSection } from './components/KompetensiRecapSection';
 import { SidebarShell } from './components/SidebarShell';
 import { TarunaDetailDrawer } from './components/TarunaDetailDrawer';
 import { TarunaKpiAndFlow } from './components/TarunaKpiAndFlow';
-import {
-  AddTarunaModal,
-  ConfirmDeleteModal,
-  ImportCsvModal,
-} from './components/TarunaModals';
+const AddTarunaModal = lazy(() =>
+  import('./components/TarunaModals').then((m) => ({ default: m.AddTarunaModal })),
+);
+const ConfirmDeleteModal = lazy(() =>
+  import('./components/TarunaModals').then((m) => ({ default: m.ConfirmDeleteModal })),
+);
+const ImportCsvModal = lazy(() =>
+  import('./components/TarunaModals').then((m) => ({ default: m.ImportCsvModal })),
+);
 import { TarunaTableSection } from './components/TarunaTableSection';
-import { UsersManagementModal } from './components/UsersManagementModal';
+const UsersManagementModal = lazy(() =>
+  import('./components/UsersManagementModal').then((m) => ({ default: m.UsersManagementModal })),
+);
 import { computeDanaTertundaBuckets, computeKompetensiRecap, computeKpiSummary, extractClassOptions } from './pip/analytics';
 import { exportTarunaToCsv } from './pip/csv';
 import {
@@ -395,44 +403,56 @@ export default function App() {
           </>
         )}
 
-        {activeNav === 'audit' && <AuditLogSection logs={auditLogs} />}
+        {activeNav === 'audit' && (
+          <Suspense fallback={null}>
+            <AuditLogSection logs={auditLogs} />
+          </Suspense>
+        )}
       </SidebarShell>
 
-      <AddTarunaModal
-        open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
-        onCreate={handleCreateTaruna}
-      />
+      <Suspense fallback={null}>
+        {addModalOpen && (
+          <AddTarunaModal
+            open={addModalOpen}
+            onClose={() => setAddModalOpen(false)}
+            onCreate={handleCreateTaruna}
+          />
+        )}
 
-      <ImportCsvModal
-        open={importModalOpen}
-        onClose={() => setImportModalOpen(false)}
-        onImportRows={handleImportCsvRows}
-      />
+        {importModalOpen && (
+          <ImportCsvModal
+            open={importModalOpen}
+            onClose={() => setImportModalOpen(false)}
+            onImportRows={handleImportCsvRows}
+          />
+        )}
 
-      <ConfirmDeleteModal
-        open={Boolean(deleteTarget)}
-        title={
-          deleteTarget?.mode === 'bulk'
-            ? `Hapus ${deleteTarget.ids.length} Data Taruna?`
-            : `Hapus ${deleteTarget?.taruna.nama ?? 'Taruna'}?`
-        }
-        message="Tindakan ini menghapus data secara permanen dari database sekolah dan tidak dapat dibatalkan."
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={handleConfirmDelete}
-      />
+        {deleteTarget && (
+          <ConfirmDeleteModal
+            open={Boolean(deleteTarget)}
+            title={
+              deleteTarget.mode === 'bulk'
+                ? `Hapus ${deleteTarget.ids.length} Data Taruna?`
+                : `Hapus ${deleteTarget.taruna.nama}?`
+            }
+            message="Tindakan ini menghapus data secara permanen dari database sekolah dan tidak dapat dibatalkan."
+            onCancel={() => setDeleteTarget(null)}
+            onConfirm={handleConfirmDelete}
+          />
+        )}
 
-      {profile.role === 'admin' && (
-        <UsersManagementModal
-          open={usersModalOpen}
-          users={usersList}
-          classOptions={classOptions}
-          currentAdminUid={profile.uid}
-          onClose={() => setUsersModalOpen(false)}
-          onCreateStaff={handleCreateStaff}
-          onUpdateUserRole={handleUpdateUserRole}
-        />
-      )}
+        {profile.role === 'admin' && usersModalOpen && (
+          <UsersManagementModal
+            open={usersModalOpen}
+            users={usersList}
+            classOptions={classOptions}
+            currentAdminUid={profile.uid}
+            onClose={() => setUsersModalOpen(false)}
+            onCreateStaff={handleCreateStaff}
+            onUpdateUserRole={handleUpdateUserRole}
+          />
+        )}
+      </Suspense>
 
       {toast && (
         <div
