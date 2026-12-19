@@ -110,15 +110,13 @@ export function useTarunaMutations({
     });
     const { nisn, ...tarunaPayload } = payload;
     try {
-      const { data, error } = await supabase.from('taruna').insert(tarunaPayload).select('id').single();
-      if (error) throw error;
-      const nisnInsert = await supabase.from('taruna_nisn').insert({ tarunaId: data.id, nisn });
-      if (nisnInsert.error) {
-        await supabase.from('taruna').delete().eq('id', data.id);
-        throw nisnInsert.error;
-      }
+      const { data: tarunaId, error } = await supabase.rpc('pip_create_taruna', {
+        p_taruna: tarunaPayload,
+        p_nisn: nisn,
+      });
+      if (error || !tarunaId) throw error ?? new Error('Gagal membuat data taruna.');
       await writeAuditEntry(
-        data.id,
+        String(tarunaId),
         payload.nama,
         payload.kelas,
         'Tambah Taruna',
@@ -151,26 +149,16 @@ export function useTarunaMutations({
         );
       }
 
-      const payloads = rows.map((item) => ({
-        ...buildTarunaPayload(item, {
+      const payloads = rows.map((item) =>
+        buildTarunaPayload(item, {
           uid: profile.uid,
           displayName: profile.displayName,
         }),
-        id: crypto.randomUUID(),
-      }));
-      const tarunaInserts = payloads.map(({ nisn: _nisn, ...rest }) => rest);
-      const { error } = await supabase.from('taruna').insert(tarunaInserts);
+      );
+      const { error } = await supabase.rpc('pip_import_taruna_batch', {
+        p_rows: payloads,
+      });
       if (error) throw error;
-      const nisnInsert = await supabase
-        .from('taruna_nisn')
-        .insert(payloads.map((p) => ({ tarunaId: p.id, nisn: p.nisn })));
-      if (nisnInsert.error) {
-        await supabase
-          .from('taruna')
-          .delete()
-          .in('id', payloads.map((p) => p.id));
-        throw nisnInsert.error;
-      }
       await writeAuditEntry(
         'batch-import',
         `${rows.length} Taruna`,
@@ -204,10 +192,12 @@ export function useTarunaMutations({
           nowIso,
         );
         const { nisn, ...tarunaPayload } = payload;
-        const { error } = await supabase.from('taruna').update(tarunaPayload).eq('id', tarunaId);
+        const { error } = await supabase.rpc('pip_update_taruna_admin', {
+          p_id: tarunaId,
+          p_taruna: tarunaPayload,
+          p_nisn: nisn,
+        });
         if (error) throw error;
-        const nisnUpdate = await supabase.from('taruna_nisn').update({ nisn }).eq('tarunaId', tarunaId);
-        if (nisnUpdate.error) throw nisnUpdate.error;
         await writeAuditEntry(
           tarunaId,
           payload.nama,

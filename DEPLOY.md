@@ -5,7 +5,7 @@ Aplikasi ini memakai **Supabase** (PostgreSQL, Supabase Auth, Realtime) dan
 siap dideploy ke Vercel dengan serverless function di `api/auth/`.
 
 Yang sudah terverifikasi: `npm run lint` (`tsc --noEmit && eslint .`),
-`npm run build`, dan 16 unit test (`npm test`).
+`npm run build`, dan 19 unit test (`npm test`).
 
 ## 1. Supabase
 1. Buat project Supabase baru.
@@ -19,6 +19,11 @@ Yang sudah terverifikasi: `npm run lint` (`tsc --noEmit && eslint .`),
      masih menulis kolom `nisn` ke `taruna`).
    - `supabase/migrations/0003_taruna_nisn_service_role_grant.sql` — memastikan
      privilege `service_role` pada `public.taruna_nisn`.
+   - `supabase/migrations/0004_audit_must_fix.sql` — mencabut `SELECT` dari `anon`,
+     membuat `pip_login_failure` atomik (`INSERT ... ON CONFLICT`), dan menambah
+     RPC transaksional (`pip_create_taruna`, `pip_update_taruna_admin`,
+     `pip_import_taruna_batch`). **Wajib dijalankan bersamaan dengan deploy kode
+     terbaru.**
 3. Authentication → Providers → aktifkan **Email**. Login Google sudah dihapus
    dari UI, jadi provider Google tidak perlu dikonfigurasi.
 4. Buat admin pertama secara manual (tidak ada daftar bootstrap email otomatis —

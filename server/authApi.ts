@@ -64,6 +64,33 @@ export function resolveCallerAdmin(
   );
 }
 
+export function mapCreateUserError(error: unknown): { status: number; error: string } | null {
+  const err = error as { code?: string; message?: string } | null;
+  const code = String(err?.code ?? '').toLowerCase();
+  const message = String(err?.message ?? '').toLowerCase();
+  if (
+    code === 'email_exists' ||
+    code === 'user_already_exists' ||
+    message.includes('already been registered') ||
+    message.includes('already registered')
+  ) {
+    return { status: 409, error: 'Email tersebut sudah terdaftar pada Supabase Auth.' };
+  }
+  if (code === 'email_provider_disabled' || message.includes('signups are disabled')) {
+    return {
+      status: 400,
+      error: 'Penyedia Email/Password belum aktif di Supabase Dashboard (Authentication > Providers).',
+    };
+  }
+  if (code === 'weak_password' || message.includes('password should be')) {
+    return {
+      status: 400,
+      error: 'Kata sandi tidak memenuhi kebijakan keamanan Supabase Auth.',
+    };
+  }
+  return null;
+}
+
 function serverError(res: ApiResponse, error: unknown): void {
   console.error('Auth API error:', error);
   res.status(500).json({ error: 'Layanan autentikasi sedang tidak tersedia.' });
@@ -179,11 +206,12 @@ export async function handleCreateStaff(req: ApiRequest, res: ApiResponse): Prom
 
     const callerEmail = normalizeLoginEmail(callerData.user.email);
     const verified = Boolean(callerData.user.email_confirmed_at);
-    const { data: callerProfile } = await admin
+    const { data: callerProfile, error: profileError } = await admin
       .from('users')
       .select('role')
       .eq('uid', callerData.user.id)
       .maybeSingle();
+    if (profileError) throw profileError;
     const isAdmin = resolveCallerAdmin(callerProfile?.role, callerEmail, verified);
     if (!isAdmin) {
       res.status(403).json({ error: 'Hanya Admin PIP yang dapat membuat akun staf.' });
@@ -196,7 +224,14 @@ export async function handleCreateStaff(req: ApiRequest, res: ApiResponse): Prom
       email_confirm: true,
       user_metadata: { display_name: displayName },
     });
-    if (createError || !created.user) throw createError ?? new Error('Gagal membuat user Auth.');
+    if (createError || !created.user) {
+      const mapped = mapCreateUserError(createError);
+      if (mapped) {
+        res.status(mapped.status).json({ error: mapped.error });
+        return;
+      }
+      throw createError ?? new Error('Gagal membuat user Auth.');
+    }
 
     const nowIso = new Date().toISOString();
     const { error: insertError } = await admin.from('users').insert({

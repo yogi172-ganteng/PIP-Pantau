@@ -409,3 +409,19 @@ test('aging hanya menghitung dana masuk yang belum ditarik', () => {
 test('kanal pencairan menyediakan Teller Bank BNI dan Kartu ATM / Debit SimPel', () => {
   assert.deepEqual([...KANAL_PENCAIRAN_OPTIONS], ['Teller Bank BNI', 'Kartu ATM / Debit SimPel']);
 });
+
+test('exportTarunaToCsv menetralkan formula spreadsheet dan mengutip carriage return', () => {
+  const csv = exportTarunaToCsv([
+    makeTaruna({
+      nama: '=SUM(1,2)',
+      waliKelas: '+Budi',
+      catatan: 'baris1\rbaris2',
+      nominal: 1800000,
+    }),
+  ]);
+  const [, row] = csv.split('\n');
+  assert.ok(row.startsWith('"\'=SUM(1,2)"'), `nama formula harus dikutip & diberi apostrof: ${row}`);
+  assert.ok(row.includes("'+Budi"), `waliKelas formula harus diberi apostrof: ${row}`);
+  assert.ok(row.includes('"baris1\rbaris2"'), `carriage return harus dikutip: ${row}`);
+  assert.ok(row.includes(',1800000,'), `nominal numerik harus tetap angka murni: ${row}`);
+});

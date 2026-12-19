@@ -212,11 +212,13 @@ export function parseTarunaCsv(csvText: string): CsvParseResult {
 }
 
 function escapeCsvCell(value: string | number | boolean): string {
-  const str = String(value ?? '');
-  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-    return `"${str.replace(/"/g, '""')}"`;
+  const raw = String(value ?? '');
+  // Cegah formula injection saat dibuka di Excel/Sheets (hanya untuk nilai string).
+  const safe = typeof value === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[,"\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
   }
-  return str;
+  return safe;
 }
 
 export function exportTarunaToCsv(rows: Taruna[]): string {

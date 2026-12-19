@@ -4,11 +4,15 @@ Diperbarui: `2026-12-19`.
 
 ## 1. Snapshot Saat Ini
 - **Branch**: `master` (belum ada remote git).
-- **Commit terakhir**: `a6d88a7` (`chore: bersihkan sisa Firebase dan sinkronkan dokumentasi`).
-- **Verifikasi terakhir**: `npm run lint` lolos, `npm test` 16/16 lulus, `npm run build` berhasil (`dist/` segar, chunk JS `565.41 kB`).
-- **Perubahan belum di-commit**:
-  - [src/App.tsx](../src/App.tsx) — optimasi loading sesi/profil (*stale-while-revalidate* dengan cache `localStorage`, skip `TOKEN_REFRESHED`, `isSameProfile`, tahan `usePipData` sampai `authUser` ada, defer DB call di `onAuthStateChange`, guard race condition).
-  - [AGENTS.md](../AGENTS.md), [docs/PRD.md](PRD.md), [docs/GUARDS.md](GUARDS.md), [docs/PROGRESS.md](PROGRESS.md) — dokumentasi konteks, PRD, guard anti-regresi, dan progres.
+- **Commit terakhir**: `7423a7c` (`fix: hindari layar memuat sesi + tambah dokumentasi guard dan progres`).
+- **Tindakan deploy wajib**: jalankan [0004_audit_must_fix.sql](../supabase/migrations/0004_audit_must_fix.sql) di Supabase SQL Editor bersamaan dengan deploy aplikasi ini.
+- **Verifikasi terakhir**: lihat hasil run terbaru (`npm run lint`, `npm test` 19/19, `npm run build`).
+- **Perubahan belum di-commit (perbaikan must-fix audit `/ponytail-audit`)**:
+  - [0004_audit_must_fix.sql](../supabase/migrations/0004_audit_must_fix.sql) — cabut `GRANT SELECT` dari `anon`, `pip_login_failure` atomik (`INSERT ... ON CONFLICT`), dan 3 RPC transaksional `SECURITY INVOKER` (`pip_create_taruna`, `pip_update_taruna_admin`, `pip_import_taruna_batch`).
+  - [src/hooks/usePipMutations.ts](../src/hooks/usePipMutations.ts) — mutasi admin create, update, dan impor CSV beralih ke RPC transaksional.
+  - [server/authApi.ts](../server/authApi.ts) — tangkap `profileError` dan petakan error Supabase Auth lewat `mapCreateUserError`.
+  - [src/pip/csv.ts](../src/pip/csv.ts) — netralkan formula injection spreadsheet & kutip `\r` saat ekspor CSV.
+  - [server/authApi.test.ts](../server/authApi.test.ts), [src/pip/pip.test.ts](../src/pip/pip.test.ts) — tambah 3 test regresi.
 
 ## 2. Tonggak Selesai
 - `e08b256` — Fondasi PIP-Pantau + perbaikan aksesibilitas & dashboard.
@@ -22,16 +26,20 @@ Diperbarui: `2026-12-19`.
 - `bfa9c07` — Impor/Ekspor CSV di drawer sidebar mobile.
 - `7cc266e` — Hapus top bar, CSV pindah ke sidebar, section Taruna dengan Catatan di Rekap.
 - `a6d88a7` — Bersihkan sisa Firebase/Firestore (pesan error `UsersManagementModal`, link `SUPABASE_AUTH_USERS_URL`, komentar SQL, folder kosong `node_modules/@firebase`, `@google`, `@google-cloud`, `dev-3003.log`, `scripts/`), sinkronkan `DEPLOY.md`, rapikan `package.json` (`name` & `clean` lintas OS).
+- `7423a7c` — Optimasi loading sesi/profil (*stale-while-revalidate*, skip `TOKEN_REFRESHED`, tahan `usePipData` sampai `authUser` ada) + tambah `AGENTS.md`, `docs/PRD.md`, `docs/GUARDS.md`, dan `docs/PROGRESS.md`.
 
 ## 3. Backlog Saran (Prioritas Menurun)
 
 ### Prioritas Tinggi (Cegah Bug Berulang & Regresi Keamanan)
-1. **Mapping error spesifik di `handleCreateStaff`** ([server/authApi.ts](../server/authApi.ts)):
-   - Petakan error Supabase Auth (`email_exists` / `already registered`, `email_provider_disabled`) ke status 409/400 dengan pesan terstruktur agar cabang UI di [UsersManagementModal.tsx](../src/components/UsersManagementModal.tsx) benar-benar aktif dan admin tidak melihat pesan generik 500.
-2. **Tambah unit test untuk auth helper & cache profil**:
-   - Uji helper `readStoredSessionUserId`, `readCachedProfile`, `isSameProfile` (ekstrak ke modul kecil di `src/pip/` atau `src/auth/`) dan tambah test handler `handleLogin` / `handleCreateStaff` dengan mock Supabase client (termasuk kasus email duplikat & lockout).
-3. **Aktifkan aturan ESLint nyata**:
+1. **Perluas unit test untuk cache profil & `handleLogin`**:
+   - Uji helper `readStoredSessionUserId`, `readCachedProfile`, `isSameProfile` (ekstrak ke modul kecil) dan tambah mock-client test untuk `handleLogin` (lockout, salah sandi, reset counter). *(Test `mapCreateUserError` & guard awal `handleCreateStaff` sudah selesai.)*
+2. **Aktifkan aturan ESLint nyata**:
    - Lengkapi [eslint.config.js](../eslint.config.js) dengan rules TypeScript & React Hooks agar bug dependency `useEffect` (seperti churn Realtime atau stale closure) tertangkap otomatis sebelum commit.
+3. **Audit temuan *should-fix* dari `/ponytail-audit`**:
+   - Bersihkan `selectedTarunaId` saat bulk delete di [usePipMutations.ts](../src/hooks/usePipMutations.ts).
+   - Perbaiki `parseCsvNominal` agar nilai `0` / negatif tidak diam-diam berubah menjadi `1800000`.
+   - Konfirmasi aturan bisnis `rekeningAktif` otomatis mengaktifkan `danaMasuk` di [src/pip/schema.ts](../src/pip/schema.ts).
+   - Hapus kode mati (`JSON.parse` di `ErrorBoundary.tsx`, `LEGACY_DUMMY_DOC_IDS` di `types.ts`, branch `'not confirmed'` & `preCheck` duplikat di `AuthGate.tsx`).
 
 ### Prioritas Sedang (Stabilitas & Kesiapan Operasional)
 4. **Siapkan remote Git & CI minimal**:

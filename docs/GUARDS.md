@@ -14,12 +14,16 @@ Daftar guard ini diturunkan dari bug, audit, dan refactor nyata di repo ini agar
 | Defer query DB di luar callback `onAuthStateChange` (`setTimeout(..., 0)`) | Potensi deadlock auth lock pada Supabase JS v2 | [src/App.tsx](../src/App.tsx) |
 | Gunakan `profileReqIdRef` untuk membatalkan hasil fetch basi | Response lama menimpa state setelah logout / ganti akun | [src/App.tsx](../src/App.tsx) |
 | Client service di `handleLogin` memakai `createServiceClient()` sekali pakai | Token user yang baru login menempel ke singleton admin client | [server/authApi.ts](../server/authApi.ts) |
+| `handleCreateStaff` wajib melempar error DB `callerProfile` dan memetakan error Supabase lewat `mapCreateUserError` | Error DB berubah jadi 403 palsu / error duplikat email tersembunyi jadi 500 generik | [server/authApi.ts](../server/authApi.ts), `server/authApi.test.ts` |
+| `pip_login_failure` wajib memakai `INSERT ... ON CONFLICT DO UPDATE` (atomik) | Dua login gagal paralel untuk email baru memicu unique violation HTTP 500 | [0004_audit_must_fix.sql](../supabase/migrations/0004_audit_must_fix.sql) |
 | Pertahankan `BOOTSTRAPPED_ADMIN_EMAILS = []` dan `pip_is_bootstrapped_admin()` = `false` | Eskalasi hak akses otomatis bagi email lama | [src/pip/types.ts](../src/pip/types.ts), [0001_initial_schema.sql](../supabase/migrations/0001_initial_schema.sql), test di `src/pip/pip.test.ts` |
 
 ## 2. Database, RLS, & Migrasi (`supabase/migrations/`)
 | Guard | Masalah yang Dicegah | Referensi |
 | --- | --- | --- |
 | NISN berada di tabel samping `public.taruna_nisn`, bukan kolom `public.taruna` | `kepala_smk` bisa membaca NISN lewat API | [0002_nisn_side_table.sql](../supabase/migrations/0002_nisn_side_table.sql) |
+| Write admin `taruna` + `taruna_nisn` wajib lewat RPC transaksional (`pip_create_taruna`, `pip_update_taruna_admin`, `pip_import_taruna_batch`) berstatus `SECURITY INVOKER` | Update setengah tersimpan saat NISN bentrok / baris yatim tanpa NISN | [0004_audit_must_fix.sql](../supabase/migrations/0004_audit_must_fix.sql), [src/hooks/usePipMutations.ts](../src/hooks/usePipMutations.ts) |
+| Jangan beri `GRANT SELECT` ke role `anon` pada tabel internal (`taruna`, `auditLogs`, `taruna_nisn`) | Kebocoran data publik jika policy baru lupa mencantumkan `to authenticated` | [0004_audit_must_fix.sql](../supabase/migrations/0004_audit_must_fix.sql) |
 | Setiap tabel baru wajib eksplisit `GRANT` untuk `service_role` bila diakses server | Error permission denied meski `service_role` bypass RLS | [0003_taruna_nisn_service_role_grant.sql](../supabase/migrations/0003_taruna_nisn_service_role_grant.sql) |
 | Pertahankan nama kolom camelCase ber-quote di SQL (`"displayName"`, `"danaMasuk"`, dst.) | Ketidakcocokan mapping antara PostgREST dan tipe TypeScript | [0001_initial_schema.sql](../supabase/migrations/0001_initial_schema.sql) |
 | Migrasi breaking (`drop column`) wajib di-deploy berbarengan dengan kode aplikasi baru | Versi lama mengirim kolom yang sudah dihapus dan gagal total | [0002_nisn_side_table.sql](../supabase/migrations/0002_nisn_side_table.sql) |
@@ -34,6 +38,7 @@ Daftar guard ini diturunkan dari bug, audit, dan refactor nyata di repo ini agar
 | Pencarian tabel (`matchesTarunaSearch`) tidak mencocokkan NISN | Bocornya NISN lewat inferensi pencarian | `matchesTarunaSearch hides NISN from table search matching` |
 | Aging hanya menghitung taruna dengan `danaMasuk && !danaDitarik` | Salah hitung tunggakan untuk dana yang belum masuk atau sudah ditarik | `aging hanya menghitung dana masuk yang belum ditarik` |
 | Parser CSV harus mendukung newline di dalam kutip ganda & deteksi NISN duplikat | Baris terpotong / duplikasi impor diam-diam | `parseTarunaCsv reads quoted fields containing newlines`, `findDuplicateNisns reports each repeated NISN once and ignores blanks` |
+| Ekspor CSV wajib mengutip `\r` dan menetralkan awalan formula spreadsheet (`=`, `+`, `-`, `@`, tab, `\r`) pada nilai string | Formula injection di Excel/Sheets & baris rusak karena carriage return | `exportTarunaToCsv menetralkan formula spreadsheet dan mengutip carriage return` |
 | Kanal pencairan mempertahankan `Teller Bank BNI` & `Kartu ATM / Debit SimPel` | Hilangnya opsi bank aktif | `kanal pencairan menyediakan Teller Bank BNI dan Kartu ATM / Debit SimPel` |
 | `SUPABASE_AUTH_USERS_URL` harus menuju URL dashboard (`/auth/providers`), bukan `/auth/v1/users` | Link bantuan admin mengembalikan JSON 401 di browser | [src/supabase.ts](../src/supabase.ts) |
 
@@ -41,12 +46,12 @@ Daftar guard ini diturunkan dari bug, audit, dan refactor nyata di repo ini agar
 - **ESLint saat ini tanpa aturan**: [eslint.config.js](../eslint.config.js) hanya memuat `ignores`, sehingga `npm run lint` efektif hanya menjalankan `tsc --noEmit`. Jangan menganggap lolos lint berarti lolos aturan React Hooks / unused vars.
 - **Line ending campuran (CRLF/LF)**: beberapa file TSX (mis. `src/App.tsx`, `src/components/UsersManagementModal.tsx`) memakai CRLF. Pertahankan EOL asli agar diff tidak membengkak.
 - **Script lintas OS**: hindari perintah POSIX (`rm -rf`) di `package.json`; gunakan `node -e` seperti pada `clean`.
-- **Pesan error `server/authApi.ts`**: `handleCreateStaff` saat ini mengembalikan pesan generik `'Layanan autentikasi sedang tidak tersedia.'` lewat `serverError()`, sehingga cabang deteksi email duplikat / provider mati di `UsersManagementModal.tsx` belum terpicu dari error server asli (lihat backlog di [PROGRESS.md](PROGRESS.md)).
 - **Ukuran bundle & Vite config**: `vite build` memberi warning non-blocking untuk `__dirname` di [vite.config.ts](../vite.config.ts) dan chunk JS utama > 500 kB.
 
 ## 5. Checklist Sebelum Commit / Rilis
 - [ ] `npm run lint` exit 0.
-- [ ] `npm test` seluruh test lulus (saat ini 16/16).
+- [ ] `npm test` seluruh test lulus (saat ini 19/19).
 - [ ] `npm run build` exit 0 (saat ada perubahan UI/build).
+- [ ] Pastikan migrasi `0004_audit_must_fix.sql` sudah dijalankan di Supabase SQL Editor bersamaan dengan deploy versi terbaru.
 - [ ] Bila mengubah RLS/SQL: verifikasi di Supabase untuk peran `admin`, `wali_kelas`, dan `kepala_smk` (khususnya `taruna_nisn` dan `auditLogs`).
 - [ ] Bila mengubah auth/session: uji skenario (a) buka tanpa login, (b) reload saat sudah login, (c) pindah tab & balik, (d) logout lalu login akun berbeda.
