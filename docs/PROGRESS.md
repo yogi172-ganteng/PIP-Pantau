@@ -4,15 +4,13 @@ Diperbarui: `2026-12-19`.
 
 ## 1. Snapshot Saat Ini
 - **Branch**: `master` (belum ada remote git).
-- **Commit terakhir**: `7423a7c` (`fix: hindari layar memuat sesi + tambah dokumentasi guard dan progres`).
-- **Tindakan deploy wajib**: jalankan [0004_audit_must_fix.sql](../supabase/migrations/0004_audit_must_fix.sql) di Supabase SQL Editor bersamaan dengan deploy aplikasi ini.
-- **Verifikasi terakhir**: lihat hasil run terbaru (`npm run lint`, `npm test` 19/19, `npm run build`).
-- **Perubahan belum di-commit (perbaikan must-fix audit `/ponytail-audit`)**:
-  - [0004_audit_must_fix.sql](../supabase/migrations/0004_audit_must_fix.sql) — cabut `GRANT SELECT` dari `anon`, `pip_login_failure` atomik (`INSERT ... ON CONFLICT`), dan 3 RPC transaksional `SECURITY INVOKER` (`pip_create_taruna`, `pip_update_taruna_admin`, `pip_import_taruna_batch`).
-  - [src/hooks/usePipMutations.ts](../src/hooks/usePipMutations.ts) — mutasi admin create, update, dan impor CSV beralih ke RPC transaksional.
-  - [server/authApi.ts](../server/authApi.ts) — tangkap `profileError` dan petakan error Supabase Auth lewat `mapCreateUserError`.
-  - [src/pip/csv.ts](../src/pip/csv.ts) — netralkan formula injection spreadsheet & kutip `\r` saat ekspor CSV.
-  - [server/authApi.test.ts](../server/authApi.test.ts), [src/pip/pip.test.ts](../src/pip/pip.test.ts) — tambah 3 test regresi.
+- **Commit terakhir**: `820ae2c` (`fix: selesaikan seluruh should-fix audit (#6-#12) dan hapus kode mati`).
+- **Deploy produksi**: `https://pip-pantau.vercel.app` (terakhir dideploy dari `4e86cc6`, SQL `0004` sudah dijalankan; migrasi aditif `0005_login_attempts_index.sql` opsional/aman dijalankan kapan saja).
+- **Perubahan belum di-commit (nice-to-have #13–#16)**:
+  - [AuthGate.tsx](../src/components/AuthGate.tsx) (#13) — hapus `preCheck` ganda saat submit & branch mati `'not confirmed'`.
+  - [batch.ts](../src/pip/batch.ts), [batch.test.ts](../src/pip/batch.test.ts), [usePipData.ts](../src/hooks/usePipData.ts) (#14) — refetch Realtime selektif per tabel berubah.
+  - [0005_login_attempts_index.sql](../supabase/migrations/0005_login_attempts_index.sql) (#15) — index aditif `"lastUpdatedAt" desc` pada `loginAttempts`.
+  - [usePipMutations.ts](../src/hooks/usePipMutations.ts) (#16) — chunking lookup NISN duplikat per 200 baris.
 
 ## 2. Tonggak Selesai
 - `e08b256` — Fondasi PIP-Pantau + perbaikan aksesibilitas & dashboard.
@@ -27,6 +25,8 @@ Diperbarui: `2026-12-19`.
 - `7cc266e` — Hapus top bar, CSV pindah ke sidebar, section Taruna dengan Catatan di Rekap.
 - `a6d88a7` — Bersihkan sisa Firebase/Firestore (pesan error `UsersManagementModal`, link `SUPABASE_AUTH_USERS_URL`, komentar SQL, folder kosong `node_modules/@firebase`, `@google`, `@google-cloud`, `dev-3003.log`, `scripts/`), sinkronkan `DEPLOY.md`, rapikan `package.json` (`name` & `clean` lintas OS).
 - `7423a7c` — Optimasi loading sesi/profil (*stale-while-revalidate*, skip `TOKEN_REFRESHED`, tahan `usePipData` sampai `authUser` ada) + tambah `AGENTS.md`, `docs/PRD.md`, `docs/GUARDS.md`, dan `docs/PROGRESS.md`.
+- `4e86cc6` — Must-fix audit #1–#5 (`0004_audit_must_fix.sql`, RPC atomik, `pip_login_failure` atomik, cabut `anon` SELECT, `mapCreateUserError`, escaping formula CSV). Dideploy ke `https://pip-pantau.vercel.app`.
+- `820ae2c` — Should-fix audit #6–#12 (clear `selectedTarunaId` bulk delete, `parseCsvNominal`, pisahkan `rekeningAktif` dari `danaMasuk`, hapus ESLint no-op, ekstrak & test `profileCache` + `handleLogin`, hapus kode mati `ErrorBoundary` / `LEGACY_DUMMY_DOC_IDS` / `extractAvailableClasses` / `canReadTaruna`).
 
 ## 3. Backlog Saran (Prioritas Menurun)
 
@@ -37,7 +37,8 @@ Diperbarui: `2026-12-19`.
    - ~~Bersihkan `selectedTarunaId` saat bulk delete di [usePipMutations.ts](../src/hooks/usePipMutations.ts).~~ *(Selesai.)*
    - ~~Perbaiki `parseCsvNominal` agar nilai `0` / negatif tidak diam-diam berubah menjadi `1800000`.~~ *(Selesai.)*
    - ~~Konfirmasi aturan bisnis `rekeningAktif` otomatis mengaktifkan `danaMasuk` di [src/pip/schema.ts](../src/pip/schema.ts).~~ *(Selesai: Opsi B — dipisahkan agar `rekeningAktif` tidak menyalakan `danaMasuk`.)*
-   - ~~Hapus kode mati (`JSON.parse` di `ErrorBoundary.tsx`, `LEGACY_DUMMY_DOC_IDS` di `types.ts`, `extractAvailableClasses` di `analytics.ts`, `canReadTaruna` di `schema.ts`).~~ *(Selesai. Tersisa opsional nice-to-have #13–#16.)*
+   - ~~Hapus kode mati (`JSON.parse` di `ErrorBoundary.tsx`, `LEGACY_DUMMY_DOC_IDS` di `types.ts`, `extractAvailableClasses` di `analytics.ts`, `canReadTaruna` di `schema.ts`).~~ *(Selesai.)*
+4. ~~**Audit temuan *nice-to-have* #13–#16**~~ *(Selesai: `AuthGate` cleanup, Realtime selective refetch via `createDirtyTableBatcher`, index `0005_login_attempts_index.sql`, dan chunking NISN 200 baris via `chunkItems`.)*
 
 ### Prioritas Sedang (Stabilitas & Kesiapan Operasional)
 4. **Siapkan remote Git & CI minimal**:

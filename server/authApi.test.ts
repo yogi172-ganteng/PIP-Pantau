@@ -135,6 +135,7 @@ test('handleLogin menangani terkunci, sandi salah, email belum terverifikasi, da
     unverifiedMock.deps,
   );
   assert.equal(unverifiedRes.getStatus(), 401);
+  assert.match(String((unverifiedRes.getBody() as { error: string }).error), /Email belum terverifikasi/);
   assert.deepEqual(unverifiedMock.calls, ['pip_login_status', 'signInWithPassword']);
 
   // 3. Sandi salah ke-2: balas 401 dengan sisa percobaan.

@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "node -e \"import('node:fs').then(fs=>{fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('server.js',{recursive:true,force:true});})\"",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/pip/pip.test.ts src/pip/profileCache.test.ts server/loginLockout.test.ts server/authApi.test.ts"
+    "test": "tsx --test src/pip/pip.test.ts src/pip/profileCache.test.ts src/pip/batch.test.ts server/loginLockout.test.ts server/authApi.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

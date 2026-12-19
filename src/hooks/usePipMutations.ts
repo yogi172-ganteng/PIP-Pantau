@@ -1,4 +1,5 @@
 import { handleDataError, OperationType, supabase } from '../supabase';
+import { chunkItems } from '../pip/batch';
 import { findDuplicateNisns } from '../pip/csv';
 import {
   buildTarunaPayload,
@@ -137,12 +138,17 @@ export function useTarunaMutations({
         throw new Error(`NISN duplikat dalam berkas CSV: ${csvDuplicates.join(', ')}.`);
       }
 
-      const { data: existing, error: lookupError } = await supabase
-        .from('taruna_nisn')
-        .select('nisn')
-        .in('nisn', nisns);
-      if (lookupError) throw lookupError;
-      const existingNisns = (existing ?? []).map((row) => row.nisn as string);
+      const existingNisns: string[] = [];
+      for (const batch of chunkItems(nisns, 200)) {
+        const { data: existing, error: lookupError } = await supabase
+          .from('taruna_nisn')
+          .select('nisn')
+          .in('nisn', batch);
+        if (lookupError) throw lookupError;
+        for (const row of existing ?? []) {
+          existingNisns.push(row.nisn as string);
+        }
+      }
       if (existingNisns.length > 0) {
         throw new Error(
           `NISN sudah terdaftar: ${existingNisns.slice(0, 10).join(', ')}${existingNisns.length > 10 ? ' ...' : ''}.`,

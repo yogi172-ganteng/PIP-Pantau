@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { handleDataError, OperationType, supabase } from '../supabase';
+import { createDirtyTableBatcher, type SyncTable } from '../pip/batch';
 import { AuditLog, Taruna, UserProfile } from '../pip/types';
 
 type TarunaRowWithNisn = Taruna & {
@@ -92,27 +93,25 @@ export function usePipData(profile: UserProfile | null) {
       void fetchUsers().catch((error) => handleDataError(error, OperationType.LIST, 'users'));
     }
 
-    // Rentetan event (mis. hapus massal) digabung menjadi satu refetch.
-    let refetchTimer: number | undefined;
-    const scheduleRefetch = () => {
-      window.clearTimeout(refetchTimer);
-      refetchTimer = window.setTimeout(() => {
-        void fetchTaruna().catch(() => undefined);
-        void fetchAudit().catch(() => undefined);
-        if (profile.role === 'admin') void fetchUsers().catch(() => undefined);
-      }, 500);
-    };
+    // Rentetan event (mis. hapus massal) digabung dan hanya me-refetch tabel yang berubah.
+    const batcher = createDirtyTableBatcher<SyncTable>((tables) => {
+      if (tables.has('taruna')) void fetchTaruna().catch(() => undefined);
+      if (tables.has('auditLogs')) void fetchAudit().catch(() => undefined);
+      if (tables.has('users') && profile.role === 'admin') {
+        void fetchUsers().catch(() => undefined);
+      }
+    }, 500);
 
     const channel = supabase
       .channel(`pip-${profile.uid}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'taruna' }, scheduleRefetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'auditLogs' }, scheduleRefetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, scheduleRefetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'taruna' }, () => batcher.schedule('taruna'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'auditLogs' }, () => batcher.schedule('auditLogs'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => batcher.schedule('users'))
       .subscribe();
 
     return () => {
       active = false;
-      window.clearTimeout(refetchTimer);
+      batcher.cancel();
       void supabase.removeChannel(channel);
     };
   }, [profile]);

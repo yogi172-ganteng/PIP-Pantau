@@ -15,7 +15,7 @@ Daftar guard ini diturunkan dari bug, audit, dan refactor nyata di repo ini agar
 | Gunakan `profileReqIdRef` untuk membatalkan hasil fetch basi | Response lama menimpa state setelah logout / ganti akun | [src/App.tsx](../src/App.tsx) |
 | Client service di `handleLogin` memakai `createServiceClient()` sekali pakai | Token user yang baru login menempel ke singleton admin client | [server/authApi.ts](../server/authApi.ts) |
 | `handleCreateStaff` wajib melempar error DB `callerProfile` dan memetakan error Supabase lewat `mapCreateUserError` | Error DB berubah jadi 403 palsu / error duplikat email tersembunyi jadi 500 generik | [server/authApi.ts](../server/authApi.ts), `server/authApi.test.ts` |
-| `pip_login_failure` wajib memakai `INSERT ... ON CONFLICT DO UPDATE` (atomik) | Dua login gagal paralel untuk email baru memicu unique violation HTTP 500 | [0004_audit_must_fix.sql](../supabase/migrations/0004_audit_must_fix.sql) |
+| `pip_login_failure` wajib memakai `INSERT ... ON CONFLICT DO UPDATE` (atomik) | Dua login gagal paralel untuk email baru memicu unique violation HTTP 500 | [0004_audit_must_fix.sql](../supabase/migrations/0004_audit_must_fix.sql), index [0005_login_attempts_index.sql](../supabase/migrations/0005_login_attempts_index.sql) |
 | Pertahankan `BOOTSTRAPPED_ADMIN_EMAILS = []` dan `pip_is_bootstrapped_admin()` = `false` | Eskalasi hak akses otomatis bagi email lama | [src/pip/types.ts](../src/pip/types.ts), [0001_initial_schema.sql](../supabase/migrations/0001_initial_schema.sql), test di `src/pip/pip.test.ts` |
 
 ## 2. Database, RLS, & Migrasi (`supabase/migrations/`)
@@ -39,6 +39,8 @@ Daftar guard ini diturunkan dari bug, audit, dan refactor nyata di repo ini agar
 | Aging hanya menghitung taruna dengan `danaMasuk && !danaDitarik` | Salah hitung tunggakan untuk dana yang belum masuk atau sudah ditarik | `aging hanya menghitung dana masuk yang belum ditarik` |
 | Parser CSV harus mendukung newline di dalam kutip ganda & deteksi NISN duplikat | Baris terpotong / duplikasi impor diam-diam | `parseTarunaCsv reads quoted fields containing newlines`, `findDuplicateNisns reports each repeated NISN once and ignores blanks` |
 | Ekspor CSV wajib mengutip `\r` dan menetralkan awalan formula spreadsheet (`=`, `+`, `-`, `@`, tab, `\r`) pada nilai string | Formula injection di Excel/Sheets & baris rusak karena carriage return | `exportTarunaToCsv menetralkan formula spreadsheet dan mengutip carriage return` |
+| Refetch Realtime memakai `createDirtyTableBatcher` agar hanya tabel berubah yang di-refetch | Satu edit taruna memicu refetch ulang seluruh 3 tabel | [src/pip/batch.ts](../src/pip/batch.ts), [src/hooks/usePipData.ts](../src/hooks/usePipData.ts), `src/pip/batch.test.ts` |
+| Lookup NISN duplikat saat impor CSV dipecah per 200 baris (`chunkItems`) | Impor CSV besar gagal karena batas panjang URL PostgREST | [src/pip/batch.ts](../src/pip/batch.ts), [src/hooks/usePipMutations.ts](../src/hooks/usePipMutations.ts), `src/pip/batch.test.ts` |
 | `parseCsvNominal` hanya memakai default `1800000` saat sel kosong; nilai `0` dipertahankan, nilai negatif / non-angka diteruskan agar ditolak `validateTarunaInput` | Nominal `0` atau salah ketik diam-diam menggelembung jadi Rp 1.800.000 | `validateTarunaInput rejects invalid NISN and enforces limits` |
 | Kanal pencairan mempertahankan `Teller Bank BNI` & `Kartu ATM / Debit SimPel` | Hilangnya opsi bank aktif | `kanal pencairan menyediakan Teller Bank BNI dan Kartu ATM / Debit SimPel` |
 | `SUPABASE_AUTH_USERS_URL` harus menuju URL dashboard (`/auth/providers`), bukan `/auth/v1/users` | Link bantuan admin mengembalikan JSON 401 di browser | [src/supabase.ts](../src/supabase.ts) |
@@ -51,7 +53,7 @@ Daftar guard ini diturunkan dari bug, audit, dan refactor nyata di repo ini agar
 
 ## 5. Checklist Sebelum Commit / Rilis
 - [ ] `npm run lint` exit 0.
-- [ ] `npm test` seluruh test lulus (saat ini 23/23).
+- [ ] `npm test` seluruh test lulus (saat ini 25/25).
 - [ ] `npm run build` exit 0 (saat ada perubahan UI/build).
 - [ ] Pastikan migrasi `0004_audit_must_fix.sql` sudah dijalankan di Supabase SQL Editor bersamaan dengan deploy versi terbaru.
 - [ ] Bila mengubah RLS/SQL: verifikasi di Supabase untuk peran `admin`, `wali_kelas`, dan `kepala_smk` (khususnya `taruna_nisn` dan `auditLogs`).

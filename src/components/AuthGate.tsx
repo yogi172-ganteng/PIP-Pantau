@@ -67,12 +67,6 @@ export function AuthGate() {
 
     setLoading(true);
     try {
-      const preCheck = await checkLockStatus(normalizedEmail);
-      if (preCheck?.locked) {
-        setErrorMsg('Terlalu banyak percobaan gagal. Silakan tunggu hingga timer berakhir.');
-        return;
-      }
-
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -86,12 +80,6 @@ export function AuthGate() {
         return;
       }
       if (!res.ok || !data.access_token || !data.refresh_token) {
-        if (String(data.error || '').includes('not confirmed')) {
-          setErrorMsg(
-            'Email belum terverifikasi. Cek kotak masuk email Anda untuk tautan verifikasi.',
-          );
-          return;
-        }
         setErrorMsg(data.error || 'Email atau kata sandi tidak sesuai.');
         return;
       }
