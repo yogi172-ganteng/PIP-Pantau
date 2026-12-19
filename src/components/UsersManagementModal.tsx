@@ -109,13 +109,18 @@ export function UsersManagementModal({
       setSuccessMsg('Akun staf berhasil dibuat dan langsung siap digunakan.');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Gagal membuat akun staf.';
-      if (msg.includes('email_provider_disabled') || msg.includes('signups are disabled')) {
+      const lowerMsg = msg.toLowerCase();
+      if (lowerMsg.includes('email_provider_disabled') || lowerMsg.includes('signups are disabled')) {
         setNeedsProviderSetup(true);
         setErrorMsg(
-          'Penyedia Email/Password belum aktif di Firebase Console (Authentication > Sign-in method).',
+          'Penyedia Email/Password belum aktif di Supabase Dashboard (Authentication > Providers).',
         );
-      } else if (msg.includes('email-already-in-use')) {
-        setErrorMsg('Email tersebut sudah terdaftar pada Firebase Authentication.');
+      } else if (
+        lowerMsg.includes('already been registered') ||
+        lowerMsg.includes('already registered') ||
+        lowerMsg.includes('email_exists')
+      ) {
+        setErrorMsg('Email tersebut sudah terdaftar pada Supabase Auth.');
       } else {
         setErrorMsg(msg);
       }

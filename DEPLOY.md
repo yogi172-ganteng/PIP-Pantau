@@ -1,28 +1,47 @@
 # Pantau PIP — Deploy Supabase + Vercel
 
 ## Status
-Kode di folder ini sudah dimigrasikan dari Firebase ke Supabase. Folder asli
-(`AppData\Local\Temp\opencode\PIP-Pantau-check`) sengaja **tidak disentuh** dan
-masih berjalan di `http://localhost:3000` sebagai baseline.
+Aplikasi ini memakai **Supabase** (PostgreSQL, Supabase Auth, Realtime) dan
+siap dideploy ke Vercel dengan serverless function di `api/auth/`.
 
-Yang sudah terverifikasi: `npm run lint`, `npm run build`, 10 unit test, UI lokal
-di `http://localhost:3001`, dan sintaks SQL migration (61 statement).
+Yang sudah terverifikasi: `npm run lint` (`tsc --noEmit && eslint .`),
+`npm run build`, dan 16 unit test (`npm test`).
 
 ## 1. Supabase
 1. Buat project Supabase baru.
-2. SQL Editor → jalankan seluruh isi `supabase/migrations/0001_initial_schema.sql`.
-   Ini membuat tabel `users`, `taruna`, `auditLogs`, `loginAttempts`, RLS,
-   trigger immutable, realtime, dan fungsi lockout.
-3. Authentication → Providers → aktifkan **Email**. Tombol Google sudah dihapus
+2. SQL Editor → jalankan migrasi secara berurutan:
+   - `supabase/migrations/0001_initial_schema.sql` — membuat tabel `users`,
+     `taruna`, `auditLogs`, `loginAttempts`, RLS, trigger immutable, realtime,
+     dan fungsi lockout.
+   - `supabase/migrations/0002_nisn_side_table.sql` — memisahkan kolom `nisn`
+     ke tabel `public.taruna_nisn` agar tidak terbaca role `kepala_smk`.
+     Jalankan berurutan dengan deploy aplikasi versi terbaru (aplikasi lama
+     masih menulis kolom `nisn` ke `taruna`).
+   - `supabase/migrations/0003_taruna_nisn_service_role_grant.sql` — memastikan
+     privilege `service_role` pada `public.taruna_nisn`.
+3. Authentication → Providers → aktifkan **Email**. Login Google sudah dihapus
    dari UI, jadi provider Google tidak perlu dikonfigurasi.
-4. Buat admin pertama: Authentication → Users → **Add user**, pakai salah satu
-   email bootstrap (`yogirananto@gmail.com` atau `yogi172@admin.smk.belajar.id`),
-   isi password, lalu **centang Auto Confirm**. Semua akun yang dibuat lewat
-   aplikasi juga otomatis terverifikasi (`email_confirm: true`), jadi tidak perlu
-   klik tautan email. Tanpa verifikasi, aplikasi akan menolak login.
-5. Login pertama di aplikasi: karena email termasuk daftar bootstrap, profil
-   dibuat otomatis dengan `role = admin`. Email lain akan menjadi `pending`
-   sampai diubah admin.
+4. Buat admin pertama secara manual (tidak ada daftar bootstrap email otomatis —
+   `BOOTSTRAPPED_ADMIN_EMAILS` dan fungsi `pip_is_bootstrapped_admin()` sengaja
+   dikosongkan):
+   - Authentication → Users → **Add user**, isi email & password, lalu
+     **centang Auto Confirm**.
+   - SQL Editor → tambahkan baris profil ke tabel `public.users` memakai `id`
+     user tersebut dengan `role = 'admin'`, misalnya:
+     ```sql
+     insert into public.users ("uid", "email", "displayName", "role", "assignedClass", "createdAt", "updatedAt")
+     values (
+       '<USER_UUID>',
+       'admin@sekolah.sch.id',
+       'Admin PIP',
+       'admin',
+       '',
+       now()::text,
+       now()::text
+     );
+     ```
+   Semua akun staf yang dibuat lewat aplikasi otomatis terverifikasi
+   (`email_confirm: true`). Tanpa verifikasi email, aplikasi akan menolak login.
 
 ## 2. Environment
 Salin `.env.local.example` menjadi `.env.local` dan isi:
@@ -44,18 +63,15 @@ Sumber nilai (Supabase Dashboard → buka project):
   secret API keys**. Kalau belum ada, klik **Create new API Keys**.
 - Proyek lama: tab **Legacy API Keys** berisi `anon` dan `service_role` (awalan
   `eyJ...`) — masih bisa dipakai, tapi Supabase menghapusnya akhir 2026.
-- Tutorial lama menyebut **Settings → API → Project API keys**; di dashboard
-  sekarang menu dananya **Settings → API Keys**.
 
 Pemetaan ke variabel di atas:
 ```
-VITE_SUPABASE_URL        = Project URL
-VITE_SUPABASE_ANON_KEY   = publishable key (atau legacy anon)
-                           // boleh juga ditulis VITE_SUPABASE_PUBLISHABLE_KEY
-                           // sesuai hasil copy dari dialog Connect (framework React)
-SUPABASE_URL             = Project URL (sama)
+VITE_SUPABASE_URL         = Project URL
+VITE_SUPABASE_ANON_KEY    = publishable key (atau legacy anon)
+                            // boleh juga ditulis VITE_SUPABASE_PUBLISHABLE_KEY
+SUPABASE_URL              = Project URL (sama)
 SUPABASE_SERVICE_ROLE_KEY = secret key (atau legacy service_role)
-                           // nama SUPABASE_SECRET_KEY juga diterima server
+                            // nama SUPABASE_SECRET_KEY juga diterima server
 ```
 Kalau secret/service_role key pernah masuk repo atau frontend, rotasi di halaman
 **API Keys** — jangan cukup menghapusnya dari kode.
@@ -70,23 +86,24 @@ vercel env pull .env.local
 vercel --prod
 ```
 
-`vercel.json` sudah mengatur `vite build` → `dist` dan SPA rewrite.
-Tiga endpoint ada di `api/auth/`:
-`login-status` (baca status kunci), `login` (satu-satunya jalur masuk;
-server yang memeriksa sandi dan mencatat kegagalan), `create-staff`.
+`vercel.json` mengatur `buildCommand` (`npm run build`) dan `outputDirectory`
+(`dist`). Tidak ada SPA rewrite karena aplikasi tidak memakai routing berbasis
+path. Tiga endpoint serverless ada di `api/auth/`:
+- `login-status` — baca status kunci login.
+- `login` — satu-satunya jalur masuk; server memeriksa sandi dan mencatat kegagalan.
+- `create-staff` — membuat akun staf oleh admin.
 
 ## 4. Data
 Backup lama (`PIPantau_backup_*.json`) memakai format berbeda (`status` angka,
 kelas `X TKJ 1`, `docs` objek), jadi belum bisa diimpor langsung ke tabel
-`taruna`. Konversi dulu ke CSV dengan kolom sesuai `src/pip/types.ts`, lalu
-import lewat Supabase Table Editor.
+`taruna`. Konversi dulu ke CSV sesuai format impor di `src/pip/csv.ts` dan
+`src/pip/types.ts`, lalu impor lewat menu Impor CSV di sidebar.
 
 ## 5. Uji setelah deploy
-- [ ] Login email berhasil, session tersimpan.
-- [ ] Login Google kembali ke halaman utama (bukan loop).
-- [ ] Admin bisa membuat akun wali kelas; wali hanya melihat kelasnya.
-- [ ] Kepala sekolah hanya bisa baca.
-- [ ] Ubah satu taruna → tabel lain ikut berubah (realtime).
-- [ ] 5 kali password salah → tombol terkunci 5 menit, tetap terkunci setelah
+- [ ] Login email/password berhasil, session tersimpan setelah refresh.
+- [ ] Admin bisa membuat akun wali kelas & kepala sekolah; wali hanya melihat kelasnya.
+- [ ] Kepala sekolah hanya bisa baca dan tidak bisa mengakses `taruna_nisn`.
+- [ ] Ubah satu taruna → tampilan lain ikut berubah (realtime).
+- [ ] 5 kali password salah → akun terkunci 5 menit, tetap terkunci meski
       serverless function berpindah instance (bukti lockout tersimpan di DB).
 - [ ] Audit log tidak bisa diubah/dihapus.

@@ -262,7 +262,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- Realtime (wajib untuk menggantikan onSnapshot Firestore)
+-- Realtime
 -- ---------------------------------------------------------------------------
 alter table public.users replica identity full;
 alter table public.taruna replica identity full;
